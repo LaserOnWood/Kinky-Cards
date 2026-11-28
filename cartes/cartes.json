@@ -112,6 +112,13 @@
       "category": "Géographie",
       "rarity": "legendaire",
       "description": "Île légendaire décrite par Platon, jamais retrouvée."
+    },
+    {
+      "id": "fouet",
+      "name": "Fouet",
+      "category": "Accessoire",
+      "rarity": "commune",
+      "description": "Claque aussi vite que le mur du son."
     }
   ]
 }
