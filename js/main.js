@@ -1,4 +1,3 @@
-import { color } from 'three/src/nodes/tsl/TSLCore.js';
 import { createPack } from './pack3d.js';
 
 const KEY = 'cardmasters_v1';
