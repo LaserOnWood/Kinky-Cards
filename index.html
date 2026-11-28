@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kinky-Cards</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1>Kinky-Cards</h1>
+      <nav>
+        <button class="btn on" data-t="packs">Paquets</button>
+        <button class="btn" data-t="col">Collection</button>
+      </nav>
+      <div id="stats"></div>
+    </header>
+    <main>
+      <div id="warn" hidden>
+        cards.json est introuvable ou illisible : cartes de démonstration
+        utilisées. Lancez le site via un serveur (ou GitHub Pages) pour charger
+        votre fichier.
+      </div>
+
+      <section id="tPacks">
+        <div class="stage" id="packStage">
+          <div class="packs">
+            <div
+              class="pack3d"
+              id="pack5"
+              role="button"
+              tabindex="0"
+              aria-label="Ouvrir un booster de 5 cartes"
+            ></div>
+            <div
+              class="pack3d"
+              id="pack4"
+              role="button"
+              tabindex="0"
+              aria-label="Ouvrir un booster classique de 4 cartes"
+            ></div>
+            <div
+              class="pack3d"
+              id="packAccessoire"
+              role="button"
+              tabindex="0"
+              aria-label="Ouvrir un booster classique de 4 cartes"
+            ></div>
+          </div>
+          <p>Cliquez sur un paquet pour l'ouvrir.</p>
+        </div>
+        <div class="stage" id="reveal" hidden>
+          <div class="row" id="row"></div>
+          <div class="actions">
+            <button class="btn" id="all">Tout révéler</button>
+            <button class="btn on" id="next">Ouvrir un autre paquet</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tCol" hidden>
+        <div class="chips" id="chips"></div>
+        <div class="grid" id="grid"></div>
+        <div class="actions" style="margin-top: 36px">
+          <button class="btn" id="reset">Réinitialiser la collection</button>
+        </div>
+      </section>
+    </main>
+    <div class="modal" id="modal" hidden></div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

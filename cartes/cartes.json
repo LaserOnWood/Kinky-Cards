@@ -1,0 +1,117 @@
+{
+  "cards": [
+    {
+      "id": "ada-lovelace",
+      "name": "Ada Lovelace",
+      "category": "Histoire",
+      "rarity": "rare",
+      "description": "Autrice du premier programme informatique, écrit pour la machine analytique de Babbage.",
+      "image": ""
+    },
+    {
+      "id": "napoleon",
+      "name": "Napoléon Ier",
+      "category": "Histoire",
+      "rarity": "epique",
+      "description": "Empereur des Français de 1804 à 1815."
+    },
+    {
+      "id": "cleopatre",
+      "name": "Cléopâtre",
+      "category": "Histoire",
+      "rarity": "rare",
+      "description": "Dernière reine active de l'Égypte ptolémaïque."
+    },
+    {
+      "id": "rome",
+      "name": "Rome antique",
+      "category": "Histoire",
+      "rarity": "commune",
+      "description": "Cité devenue empire, elle a dominé la Méditerranée pendant des siècles."
+    },
+    {
+      "id": "gravitation",
+      "name": "Gravitation",
+      "category": "Science",
+      "rarity": "commune",
+      "description": "Force d'attraction entre les corps qui ont une masse."
+    },
+    {
+      "id": "adn",
+      "name": "ADN",
+      "category": "Science",
+      "rarity": "rare",
+      "description": "Molécule qui porte l'information génétique des êtres vivants."
+    },
+    {
+      "id": "trou-noir",
+      "name": "Trou noir",
+      "category": "Science",
+      "rarity": "legendaire",
+      "description": "Région de l'espace dont même la lumière ne peut s'échapper."
+    },
+    {
+      "id": "tableau-periodique",
+      "name": "Tableau périodique",
+      "category": "Science",
+      "rarity": "commune",
+      "description": "Classement des éléments chimiques par numéro atomique."
+    },
+    {
+      "id": "chat",
+      "name": "Chat domestique",
+      "category": "Animaux",
+      "rarity": "commune",
+      "description": "Petit félin compagnon de l'humain depuis des millénaires."
+    },
+    {
+      "id": "pieuvre",
+      "name": "Pieuvre",
+      "category": "Animaux",
+      "rarity": "rare",
+      "description": "Mollusque à huit bras et trois cœurs."
+    },
+    {
+      "id": "tigre",
+      "name": "Tigre",
+      "category": "Animaux",
+      "rarity": "epique",
+      "description": "Plus grand félin du monde, reconnaissable à ses rayures."
+    },
+    {
+      "id": "axolotl",
+      "name": "Axolotl",
+      "category": "Animaux",
+      "rarity": "commune",
+      "description": "Salamandre mexicaine capable de régénérer ses membres."
+    },
+    {
+      "id": "everest",
+      "name": "Everest",
+      "category": "Géographie",
+      "rarity": "epique",
+      "description": "Plus haut sommet de la Terre, à 8 849 mètres."
+    },
+    {
+      "id": "amazone",
+      "name": "Amazone",
+      "category": "Géographie",
+      "rarity": "rare",
+      "description": "Fleuve au plus grand débit du monde."
+    },
+    {
+      "id": "sahara",
+      "name": "Sahara",
+      "category": "Géographie",
+      "rarity": "commune",
+      "description": "Plus grand désert chaud du monde."
+    },
+    {
+      "id": "atlantide",
+      "name": "Atlantide",
+      "category": "Géographie",
+      "rarity": "legendaire",
+      "description": "Île légendaire décrite par Platon, jamais retrouvée."
+    }
+  ]
+}
