@@ -4,41 +4,49 @@
     {
       "id": "piloriDebout",
       "name": "Pilori debout",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "piloriGenoux",
       "name": "Pilori à genoux",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "piloriQuatrePattes",
       "name": "Pilori à quatre pattes",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "bancAContrainte",
       "name": "Banc à contrainte",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "carcan",
       "name": "Carcan",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "chaise",
       "name": "Chaise",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "croixStAndre",
       "name": "Croix de Saint-André",
+      "description": "",
       "rarity": "commune"
     },
     {
       "id": "sling",
       "name": "Balançoire / Sling",
+      "description": "",
       "rarity": "commune"
     }
   ]

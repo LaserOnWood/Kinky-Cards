@@ -2,6 +2,7 @@ import { createPack } from './pack3d.js';
 
 const KEY = 'cardmasters_v1';
 const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' } };
+const RAR_ALIAS = { common: 'commune', uncommon: 'rare', epic: 'epique', legendary: 'legendaire' };
 const FALLBACK = [
     { id: 'd1', name: 'Chat', category: 'Animaux', rarity: 'commune', description: 'Petit félin domestique.' },
     { id: 'd2', name: 'Tigre', category: 'Animaux', rarity: 'epique', description: 'Plus grand félin du monde.' },
@@ -9,15 +10,20 @@ const FALLBACK = [
     { id: 'd4', name: 'ADN', category: 'Science', rarity: 'rare', description: 'Support de l\'hérédité.' },
     { id: 'd5', name: 'Rome', category: 'Histoire', rarity: 'commune', description: 'Cité devenue empire.' }
 ];
-/* Boosters : ajoutez-en ici, puis un <div class="pack3d" id="..."> dans index.html */
+
+/* Boosters : ajoutez-en ici, puis un <div class="pack3d" id="..."> dans index.html.
+   - categories : si présent, une carte de CHAQUE catégorie sort (puis des cartes en plus si n > nb de catégories).
+     Sans "categories", le tirage se fait dans toutes les cartes. */
 const PACKS = [
     { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', colors: ['#4f46e5', '#c026d3', '#f59e0b'] },
-    { id: 'pack4', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
-    { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 Cartes · illimité', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] }
+    { id: 'fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
+    { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 cartes · illimité', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] }
 ];
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-const nr = r => { r = String(r || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return RAR[r] ? r : 'commune' };
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const nr = r => { r = norm(r); r = RAR_ALIAS[r] || r; return RAR[r] ? r : 'commune' };
 const hue = s => { let n = 0; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) % 360; return n };
 let CARDS = [], state = { packs: 0, col: {} }, busy = false, filter = 'all';
 
@@ -41,6 +47,7 @@ function cardEl(c, faceDown) {
     <div class="face back"></div></div></div>`;
     const set = (rx, ry, mx, my) => { const s = el.style; s.setProperty('--rx', rx + 'deg'); s.setProperty('--ry', ry + 'deg'); s.setProperty('--mx', mx + '%'); s.setProperty('--my', my + '%') };
     el.addEventListener('pointermove', e => {
+        if (!el.classList.contains('up')) return;
         const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
         set(((.5 - y) * 30).toFixed(1), ((x - .5) * 30).toFixed(1), (x * 100).toFixed(0), (y * 100).toFixed(0));
         el.classList.add('hot');
@@ -49,14 +56,42 @@ function cardEl(c, faceDown) {
     return el;
 }
 
-function drawCard(cats) {
-    const filtered = cats?.length ? CARDS.filter(c => cats.includes(c.category)) : CARDS;
-    const src = filtered.length ? filtered : CARDS;   // sécurité si une catégorie est mal orthographiée
+/* ---------- tirage ---------- */
+
+/* Tire une carte dans la liste `src` (tirage pondéré par rareté). */
+function drawCard(src) {
     const present = [...new Set(src.map(c => c.rarity))];
     let x = Math.random() * present.reduce((a, r) => a + RAR[r].w, 0), pick = present[0];
     for (const r of present) { x -= RAR[r].w; if (x < 0) { pick = r; break } }
     const pool = src.filter(c => c.rarity === pick);
     return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* Toutes les cartes des catégories données (insensible à la casse et aux accents). */
+function poolFor(cats) {
+    if (!cats?.length) return CARDS;
+    const want = cats.map(norm);
+    return CARDS.filter(c => want.includes(norm(c.category)));
+}
+
+/* Tire les n cartes d'un booster : une par catégorie, puis des cartes en plus si besoin. */
+function drawPack(p, pool) {
+    if (!p.categories?.length) return Array.from({ length: p.n }, () => drawCard(pool));
+
+    const groups = p.categories.map(c => {
+        const g = CARDS.filter(card => norm(card.category) === norm(c));
+        if (!g.length) console.warn(`Catégorie introuvable pour ${p.id} : ${c}`);
+        return g;
+    }).filter(g => g.length);
+
+    // s'il y a plus de catégories que de cartes, on en choisit n au hasard
+    const picked = groups.length > p.n
+        ? groups.map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).slice(0, p.n).map(x => x[1])
+        : groups;
+
+    const cards = picked.map(g => drawCard(g));
+    while (cards.length < p.n) cards.push(drawCard(pool));   // cartes en plus
+    return cards;
 }
 
 /* ---------- boosters 3D ---------- */
@@ -65,7 +100,7 @@ const packs = new Map();   // id -> { tear, reset }
 function setupPacks() {
     for (const p of PACKS) {
         const el = document.getElementById(p.id);
-        if (!el) continue;
+        if (!el) { console.warn(`Div introuvable dans index.html pour le booster : ${p.id}`); continue }
         let api;
         try {
             api = createPack(el, p);
@@ -84,20 +119,31 @@ function setupPacks() {
 
 async function openPack(p) {
     if (busy || !CARDS.length) return;
+    const pool = poolFor(p.categories);
+    if (!pool.length) {
+        console.warn(`Aucune carte pour ${p.id} (${p.categories}). Catégories disponibles :`, [...new Set(CARDS.map(c => c.category))]);
+        return;
+    }
     busy = true;
-    await packs.get(p.id).tear();
-    const row = $('#row'); row.innerHTML = '';
-    Array.from({ length: p.n }, () => drawCard(p.categories)).forEach((c, i) => {
-        const isNew = !state.col[c.id];
-        state.col[c.id] = (state.col[c.id] || 0) + 1;
-        const el = cardEl(c, true);
-        el.style.animation = `deal .5s ${i * .1}s backwards`;
-        if (isNew) el.insertAdjacentHTML('beforeend', '<span class="new">NEW</span>');
-        el.onclick = () => el.classList.toggle('up');
-        row.append(el);
-    });
-    state.packs++; save(); stats();
-    $('#packStage').hidden = true; $('#reveal').hidden = false;
+    try {
+        await packs.get(p.id).tear();
+        const row = $('#row'); row.innerHTML = '';
+        drawPack(p, pool).forEach((c, i) => {
+            const isNew = !state.col[c.id];
+            state.col[c.id] = (state.col[c.id] || 0) + 1;
+            const el = cardEl(c, true);
+            el.style.animation = `deal .5s ${i * .1}s backwards`;
+            if (isNew) el.insertAdjacentHTML('beforeend', '<span class="new">NEW</span>');
+            el.onclick = () => el.classList.toggle('up');
+            row.append(el);
+        });
+        state.packs++; save(); stats();
+        $('#packStage').hidden = true; $('#reveal').hidden = false;
+    } catch (e) {          // en cas d'erreur, on remet le paquet pour pouvoir réessayer
+        console.error(e);
+        packs.get(p.id).reset();
+        busy = false;
+    }
 }
 function nextPack() {
     $('#reveal').hidden = true; $('#packStage').hidden = false;
@@ -108,6 +154,7 @@ function revealAll() {
     [...document.querySelectorAll('#row .card:not(.up)')].forEach((el, i) => setTimeout(() => el.classList.add('up'), i * 220));
 }
 
+/* ---------- collection ---------- */
 function renderCol() {
     const cats = ['all', ...new Set(CARDS.map(c => c.category))];
     $('#chips').innerHTML = cats.map(c => `<button class="btn${c === filter ? ' on' : ''}" data-f="${esc(c)}">${c === 'all' ? 'Toutes' : esc(c)}</button>`).join('');
@@ -134,6 +181,8 @@ function tab(t) {
     document.querySelectorAll('nav .btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'col') renderCol();
 }
+
+/* ---------- chargement des cartes (un JSON par catégorie, listés dans cartes/index.json) ---------- */
 async function loadCards() {
     const base = './cartes/';
     const files = await (await fetch(base + 'index.json', { cache: 'no-cache' })).json();

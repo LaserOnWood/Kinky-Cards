@@ -24,38 +24,43 @@
     {
       "id": "cravache",
       "name": "Cravache",
-      "rarity": "common"
+      "rarity": "commune"
     },
     {
       "id": "griffe",
       "name": "Griffe",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "id": "plume",
       "name": "Plume",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "id": "pince",
       "name": "Pince",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "id": "fouet",
       "name": "Fouet",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "id": "roulette",
       "name": "Roulette",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "id": "sansaccessoire",
       "name": "Sans accessoire",
-      "rarity": "epic"
+      "rarity": "epique"
     },
-    { "id": "auchoix", "name": "Au choix", "icon": "🤲", "rarity": "legendary" }
+    {
+      "id": "auchoix",
+      "name": "Au choix",
+      "icon": "🤲",
+      "rarity": "legendaire"
+    }
   ]
 }

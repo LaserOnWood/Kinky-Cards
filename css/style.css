@@ -315,6 +315,16 @@ main {
 .hot .foil {
   opacity: 0.8;
 }
+.card:not(.up) .foil {
+  display: none;
+}
+.card:not(.up) .tilt {
+  transform: none;
+}
+.foil {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
 .r-rare .front {
   box-shadow:
     0 0 1.4em #38bdf877,
