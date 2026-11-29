@@ -161,7 +161,6 @@ function renderCol() {
     const g = $('#grid'); g.innerHTML = '';
     CARDS.filter(c => filter === 'all' || c.category === filter).forEach(c => {
         const n = state.col[c.id] || 0, el = cardEl(c, !n);
-        el.style.setProperty('--w', '150px');
         if (!n) el.classList.add('ghost');
         else {
             if (n > 1) el.insertAdjacentHTML('beforeend', `<span class="cnt">×${n}</span>`);
@@ -172,8 +171,11 @@ function renderCol() {
 }
 function zoom(c) {
     const m = $('#modal'), el = cardEl(c, false);
-    el.style.setProperty('--w', 'min(80vw,340px)');
-    m.replaceChildren(el); m.hidden = false;
+    el.style.setProperty('--w', 'min(80vw, 340px, 57vh)');
+    const x = document.createElement('button');
+    x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Fermer');
+    x.onclick = () => { m.hidden = true };
+    m.replaceChildren(el, x); m.hidden = false;
 }
 
 function tab(t) {

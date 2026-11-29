@@ -164,6 +164,8 @@ export function createPack(container, { title, sub, colors }) {
     };
     new ResizeObserver(resize).observe(container);
     resize();
+    let onscreen = true;
+    new IntersectionObserver(([e]) => { onscreen = e.isIntersecting; }).observe(container);
 
     // pointeur
     const aim = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
@@ -184,7 +186,7 @@ export function createPack(container, { title, sub, colors }) {
     const setOpacity = (o) => mats.forEach((m) => { m.opacity = o; });
 
     function frame(t) {
-        if (!visible) return;
+        if (!visible || !onscreen) return;
         cur.x += (aim.x - cur.x) * 0.1;
         cur.y += (aim.y - cur.y) * 0.1;
 
