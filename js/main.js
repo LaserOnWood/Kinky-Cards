@@ -13,7 +13,7 @@ const FALLBACK = [
 const PACKS = [
     { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', colors: ['#4f46e5', '#c026d3', '#f59e0b'] },
     { id: 'pack4', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
-    { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 Cartes · illimité', categories: ['Accessoire'], colors: ['#0f172a', '#4338ca', '#c084fc'] }
+    { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 Cartes · illimité', categories: ['accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] }
 ];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
