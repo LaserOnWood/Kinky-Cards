@@ -17,7 +17,10 @@ const FALLBACK = [
 const PACKS = [
     { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', colors: ['#4f46e5', '#c026d3', '#f59e0b'] },
     { id: 'fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
-    { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 cartes · illimité', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] }
+    { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 cartes', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
+    { id: 'packBonusMalus', n: 4, title: 'Bonus Malus', sub: '4 cartes', categories: ['Bonus Malus'], colors: ['#b91c1c', '#f97316', '#fde047'] },
+    { id: 'packCoups', n: 4, title: 'Coups', sub: '4 cartes', categories: ['Coups'], colors: ['#14532d', '#16a34a', '#bef264'] },
+    { id: 'packZoneDuCorps', n: 4, title: 'Zone du Corps', sub: '4 cartes', categories: ['Zone du corps'], colors: ['#78350f', '#d97706', '#fde68a'] }
 ];
 
 const $ = s => document.querySelector(s);
