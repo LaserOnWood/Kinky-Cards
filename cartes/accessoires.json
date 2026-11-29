@@ -1,0 +1,61 @@
+{
+  "category": "Accessoires",
+  "cards": [
+    {
+      "id": "paddle",
+      "name": "Paddle",
+      "rarity": "commune"
+    },
+    {
+      "id": "cane",
+      "name": "Cane",
+      "rarity": "commune"
+    },
+    {
+      "id": "couteau",
+      "name": "Couteau",
+      "rarity": "commune"
+    },
+    {
+      "id": "martinet",
+      "name": "Martinet",
+      "rarity": "commune"
+    },
+    {
+      "id": "cravache",
+      "name": "Cravache",
+      "rarity": "common"
+    },
+    {
+      "id": "griffe",
+      "name": "Griffe",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "plume",
+      "name": "Plume",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "pince",
+      "name": "Pince",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "fouet",
+      "name": "Fouet",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "roulette",
+      "name": "Roulette",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "sansaccessoire",
+      "name": "Sans accessoire",
+      "rarity": "epic"
+    },
+    { "id": "auchoix", "name": "Au choix", "icon": "🤲", "rarity": "legendary" }
+  ]
+}

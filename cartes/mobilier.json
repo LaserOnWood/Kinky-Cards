@@ -1,0 +1,45 @@
+{
+  "category": "Mobilier",
+  "cards": [
+    {
+      "id": "piloriDebout",
+      "name": "Pilori debout",
+      "rarity": "commune"
+    },
+    {
+      "id": "piloriGenoux",
+      "name": "Pilori à genoux",
+      "rarity": "commune"
+    },
+    {
+      "id": "piloriQuatrePattes",
+      "name": "Pilori à quatre pattes",
+      "rarity": "commune"
+    },
+    {
+      "id": "bancAContrainte",
+      "name": "Banc à contrainte",
+      "rarity": "commune"
+    },
+    {
+      "id": "carcan",
+      "name": "Carcan",
+      "rarity": "commune"
+    },
+    {
+      "id": "chaise",
+      "name": "Chaise",
+      "rarity": "commune"
+    },
+    {
+      "id": "croixStAndre",
+      "name": "Croix de Saint-André",
+      "rarity": "commune"
+    },
+    {
+      "id": "sling",
+      "name": "Balançoire / Sling",
+      "rarity": "commune"
+    }
+  ]
+}

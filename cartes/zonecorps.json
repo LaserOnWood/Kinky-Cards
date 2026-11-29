@@ -1,0 +1,13 @@
+{
+  "category": "Zone du corps",
+  "cards": [
+    { "id": "fesses", "name": "Fesses", "rarity": "commune" },
+    { "id": "cuisses", "name": "Cuisses", "rarity": "commune" },
+    { "id": "dos", "name": "Dos", "rarity": "commune" },
+    { "id": "torse", "name": "Torse", "rarity": "rare" },
+    { "id": "bras", "name": "Bras", "rarity": "rare" },
+    { "id": "pieds", "name": "Pieds", "rarity": "epic" },
+    { "id": "mains", "name": "Mains", "rarity": "epic" },
+    { "id": "genitales", "name": "Génitales", "rarity": "legendaire" }
+  ]
+}

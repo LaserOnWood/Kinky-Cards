@@ -1,0 +1,41 @@
+{
+  "category": "Coups",
+  "cards": [
+    {
+      "id": "20",
+      "name": "20",
+      "description": "2️⃣0️⃣",
+      "rarity": "commune"
+    },
+    {
+      "id": "30",
+      "name": "30",
+      "description": "3️⃣0️⃣",
+      "rarity": "commune"
+    },
+    {
+      "id": "5",
+      "name": "5",
+      "description": "5️⃣",
+      "rarity": "rare"
+    },
+    {
+      "id": "50",
+      "name": "50",
+      "description": "5️⃣0️⃣",
+      "rarity": "rare"
+    },
+    {
+      "id": "100",
+      "name": "100",
+      "description": "🛸",
+      "rarity": "epique"
+    },
+    {
+      "id": "150",
+      "name": "150",
+      "description": "💥",
+      "rarity": "legendaire"
+    }
+  ]
+}

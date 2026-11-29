@@ -1,0 +1,150 @@
+{
+  "category": "Bonus Malus",
+  "cards": [
+    {
+      "id": "diviser2",
+      "name": "Divise par 2",
+      "description": "Divise par 2 le nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "multiplier2",
+      "name": "Multiplie par 2",
+      "description": "Multiplie par 2 le nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "multiplier3",
+      "name": "Multiplie par 3",
+      "description": "Multiplie par 3 le nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "changementZoneCorpsBot",
+      "name": "Changement corps Bot",
+      "description": "La zone du corps change au choix du Bottom",
+      "rarity": "commune"
+    },
+    {
+      "id": "changementZoneCorpsTop",
+      "name": "Changement corps Top",
+      "description": "La zone du corps change au choix du Top",
+      "rarity": "commune"
+    },
+    {
+      "id": "partage",
+      "name": "Partage",
+      "description": "Partage de la punition",
+      "rarity": "commune"
+    },
+    {
+      "id": "donne",
+      "name": "Don",
+      "description": "Donne ta punition",
+      "rarity": "commune"
+    },
+    {
+      "id": "changeMain",
+      "name": "Changement de mains",
+      "description": "Changement de main",
+      "rarity": "commune"
+    },
+    {
+      "id": "yeuxBande",
+      "name": "Yeux couverts",
+      "description": "Les yeux sont couverts",
+      "rarity": "commune"
+    },
+    {
+      "id": "boucheBaillon",
+      "name": "Bouche couverte",
+      "description": "La bouche est couverte/bâillonnée",
+      "rarity": "commune"
+    },
+    {
+      "id": "mainsMenotte",
+      "name": "Mains liées",
+      "description": "Les mains sont liées",
+
+      "rarity": "commune"
+    },
+    {
+      "id": "inverseRoles",
+      "name": "Inversion des rôles",
+      "description": "Inversion des rôles",
+      "rarity": "commune"
+    },
+    {
+      "id": "relanceBonusMalus",
+      "name": "Relance Légendaire",
+      "description": "Relance la Caisse Légendaire",
+      "rarity": "commune"
+    },
+    {
+      "id": "relanceNombre",
+      "name": "Relance Sentence",
+      "description": "Ouvre une nouvelle fois la Caisse de la Sentence",
+      "rarity": "commune"
+    },
+    {
+      "id": "relanceAccessoire",
+      "name": "Relance Mystère",
+      "description": "Relance la Caisse Mystère",
+      "rarity": "commune"
+    },
+    {
+      "id": "topCompteur",
+      "name": "Dom compte",
+      "description": "Le Dom compte les coups",
+      "rarity": "commune"
+    },
+    {
+      "id": "botCompteur",
+      "name": "Sub compte",
+      "description": "Le Sub compte les coups",
+      "rarity": "commune"
+    },
+    {
+      "id": "impactSansToucher",
+      "name": "Toucher interdit",
+      "description": "Ne touche pas la partie du corps impactée",
+      "rarity": "commune"
+    },
+    {
+      "id": "doubleCaisse",
+      "name": "Double épreuve",
+      "description": "Relance ton épreuve après avoir complété celle-ci",
+      "rarity": "commune"
+    },
+    {
+      "id": "ajoute20",
+      "name": "+ 20",
+      "description": "Ajoute 20 au nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "ajoute50",
+      "name": "+ 50",
+      "description": "Ajoute 50 au nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "retire10",
+      "name": "- 10",
+      "description": "Retire 10 au nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "retire20",
+      "name": "- 20",
+      "description": "Retire 20 au nombre de coups à recevoir",
+      "rarity": "commune"
+    },
+    {
+      "id": "joker",
+      "name": "Joker",
+      "description": "Tu peux soit garder la caisse sans malus, soit relancer la caisse",
+      "rarity": "legendaire"
+    }
+  ]
+}

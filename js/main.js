@@ -134,14 +134,24 @@ function tab(t) {
     document.querySelectorAll('nav .btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'col') renderCol();
 }
+async function loadCards() {
+    const base = './cartes/';
+    const files = await (await fetch(base + 'index.json', { cache: 'no-cache' })).json();
+    const res = await Promise.allSettled(files.map(f =>
+        fetch(base + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json() })
+    ));
+    return res.flatMap((r, i) => {
+        if (r.status !== 'fulfilled') { console.warn('Fichier ignoré :', files[i]); return [] }
+        const list = Array.isArray(r.value) ? r.value : r.value.cards || [];
+        return list.map(c => ({ category: r.value.category, ...c }));
+    });
+}
 
 async function init() {
     load();
     try {
-        const r = await fetch('./cartes/cartes.json', { cache: 'no-cache' });
-        if (!r.ok) throw 0;
-        const j = await r.json(); CARDS = Array.isArray(j) ? j : j.cards;
-        if (!CARDS || !CARDS.length) throw 0;
+        CARDS = await loadCards();
+        if (!CARDS.length) throw 0;
     } catch (e) { CARDS = FALLBACK; $('#warn').hidden = false }
     CARDS = CARDS.map((c, i) => ({ ...c, id: String(c.id ?? c.name ?? i), name: c.name ?? '?', category: c.category || 'Divers', rarity: nr(c.rarity), description: c.description || '' }));
     stats();
