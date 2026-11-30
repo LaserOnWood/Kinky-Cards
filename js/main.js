@@ -19,12 +19,13 @@ const FALLBACK = [
                   Sans "categories", le tirage se fait dans toutes les cartes.
    - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
-    { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', colors: ['#4f46e5', '#c026d3', '#f59e0b'] },
     { id: 'fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
     { id: 'packAccessoire', n: 4, title: 'Accessoire', sub: '4 cartes', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
     { id: 'packBonusMalus', n: 4, title: 'Bonus Malus', sub: '4 cartes', categories: ['Bonus Malus'], colors: ['#b91c1c', '#f97316', '#fde047'] },
     { id: 'packCoups', n: 4, title: 'Coups', sub: '4 cartes', categories: ['Coups'], colors: ['#14532d', '#16a34a', '#bef264'] },
-    { id: 'packZoneDuCorps', n: 4, title: 'Zone Corporelle', sub: '4 cartes', categories: ['Zone du corps'], colors: ['#491f07', '#ff8b07', '#65f088'] }
+    { id: 'packMobilier', n: 2, title: 'Mobilier', sub: '2 cartes', categories: ['Mobilier'], colors: ['#1528', '#1528', '#1528'] },
+    { id: 'packZoneDuCorps', n: 4, title: 'Zone Corporelle', sub: '4 cartes', categories: ['Zone du corps'], colors: ['#491f07', '#ff8b07', '#65f088'] },
+    { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
 ];
 
 const $ = s => document.querySelector(s);
@@ -231,7 +232,7 @@ async function openPack(p) {
             const el = cardEl(c, true);
             el.style.animation = `deal .5s ${i * .1}s backwards`;
             if (isNew) el.insertAdjacentHTML('beforeend', '<span class="new">NEW</span>');
-            el.onclick = () => el.classList.toggle('up');
+            el.onclick = () => { el.classList.add('up'); el.onclick = null; };
             row.append(el);
         });
         row.scrollLeft = 0;

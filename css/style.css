@@ -531,6 +531,9 @@ main {
 .grid .card {
   --w: 150px;
 }
+.row .card.up {
+  cursor: default;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
