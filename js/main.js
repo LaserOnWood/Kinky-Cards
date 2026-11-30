@@ -28,7 +28,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const nr = r => { r = norm(r); r = RAR_ALIAS[r] || r; return RAR[r] ? r : 'commune' };
 const hue = s => { let n = 0; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) % 360; return n };
+const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 let CARDS = [], state = { packs: 0, col: {} }, busy = false, filter = 'all';
+const gyro = { on: false, base: null, ev: null, raf: 0 };
 
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.col) state = s } catch (e) { } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { } }
@@ -50,12 +52,16 @@ function cardEl(c, faceDown) {
     <div class="face back"></div></div></div>`;
     const set = (rx, ry, mx, my) => { const s = el.style; s.setProperty('--rx', rx + 'deg'); s.setProperty('--ry', ry + 'deg'); s.setProperty('--mx', mx + '%'); s.setProperty('--my', my + '%') };
     el.addEventListener('pointermove', e => {
-        if (!el.classList.contains('up')) return;
+        // carte face cachée, ou gyroscope actif (le toucher ne doit pas écraser l'effet) : on ignore
+        if (!el.classList.contains('up') || (gyro.on && e.pointerType !== 'mouse')) return;
         const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
         set(((.5 - y) * 30).toFixed(1), ((x - .5) * 30).toFixed(1), (x * 100).toFixed(0), (y * 100).toFixed(0));
         el.classList.add('hot');
     });
-    el.addEventListener('pointerleave', () => { set(0, 0, 50, 50); el.classList.remove('hot') });
+    el.addEventListener('pointerleave', e => {
+        if (gyro.on && e.pointerType !== 'mouse') return;
+        set(0, 0, 50, 50); el.classList.remove('hot');
+    });
     return el;
 }
 
@@ -140,6 +146,7 @@ async function openPack(p) {
             el.onclick = () => el.classList.toggle('up');
             row.append(el);
         });
+        row.scrollLeft = 0;
         state.packs++; save(); stats();
         $('#packStage').hidden = true; $('#reveal').hidden = false;
     } catch (e) {          // en cas d'erreur, on remet le paquet pour pouvoir réessayer
@@ -181,6 +188,61 @@ function zoom(c) {
     m.replaceChildren(el, x); m.hidden = false;
 }
 
+/* ---------- gyroscope (téléphone) ---------- */
+function gyroApply() {
+    gyro.raf = 0;
+    const e = gyro.ev;
+    if (!e || !gyro.on) return;
+    if (!gyro.base) gyro.base = { b: e.beta, g: e.gamma };
+    gyro.base.b += (e.beta - gyro.base.b) * 0.02;      // recalage lent sur la position de repos
+    gyro.base.g += (e.gamma - gyro.base.g) * 0.02;
+    const dx = clamp((e.gamma - gyro.base.g) / 25, 1);  // -1 à 1
+    const dy = clamp((e.beta - gyro.base.b) / 25, 1);
+    document.querySelectorAll('#row .card.up, #modal .card').forEach(el => {
+        const s = el.style;
+        s.setProperty('--rx', (-dy * 15).toFixed(1) + 'deg');
+        s.setProperty('--ry', (dx * 15).toFixed(1) + 'deg');
+        s.setProperty('--mx', (50 + dx * 50).toFixed(0) + '%');
+        s.setProperty('--my', (50 + dy * 50).toFixed(0) + '%');
+        el.classList.add('hot');
+    });
+}
+function onOrient(e) {
+    if (e.beta == null || e.gamma == null) return;
+    if (screen.orientation && screen.orientation.angle) return;   // portrait uniquement
+    gyro.ev = e;
+    if (!gyro.raf) gyro.raf = requestAnimationFrame(gyroApply);
+}
+async function setGyro(on) {
+    if (on) {
+        try {
+            const D = window.DeviceOrientationEvent;
+            if (D && typeof D.requestPermission === 'function' && await D.requestPermission() !== 'granted') return;
+        } catch (e) { return }
+        gyro.base = null; gyro.on = true;
+        window.addEventListener('deviceorientation', onOrient);
+    } else {
+        gyro.on = false;
+        window.removeEventListener('deviceorientation', onOrient);
+        document.querySelectorAll('#row .card, #modal .card').forEach(el => {
+            el.classList.remove('hot');
+            const s = el.style;
+            s.setProperty('--rx', '0deg'); s.setProperty('--ry', '0deg');
+            s.setProperty('--mx', '50%'); s.setProperty('--my', '50%');
+        });
+    }
+    document.querySelectorAll('.gyro-btn').forEach(b => {
+        b.textContent = 'Gyroscope : ' + (gyro.on ? 'oui' : 'non');
+        b.classList.toggle('on', gyro.on);
+    });
+}
+function setupGyro() {
+    if (!('DeviceOrientationEvent' in window)) return;
+    if (!matchMedia('(pointer: coarse)').matches) return;          // écran tactile uniquement
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.gyro-btn').forEach(b => { b.hidden = false; b.onclick = () => setGyro(!gyro.on) });
+}
+
 function tab(t) {
     $('#tPacks').hidden = t !== 'packs'; $('#tCol').hidden = t !== 'col';
     document.querySelectorAll('nav .btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -219,4 +281,5 @@ document.querySelector('nav').onclick = e => { if (e.target.dataset.t) tab(e.tar
 $('#modal').onclick = e => { if (e.target.id === 'modal') e.currentTarget.hidden = true };
 document.onkeydown = e => { if (e.key === 'Escape') $('#modal').hidden = true };
 setupPacks();
+setupGyro();
 init();
