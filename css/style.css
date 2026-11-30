@@ -3,8 +3,10 @@
   --fg: #eef0ff;
   --mut: #9aa0c8;
   --ac: #f5b942;
-  /* largeur d'un booster : limitée par la largeur ET la hauteur de l'écran */
-  --pw: clamp(130px, min(60vw, 43vh), 240px);
+  /* largeur du booster central : limitée par la largeur ET la hauteur de l'écran */
+  --pw: clamp(150px, min(64vw, 46vh), 280px);
+  /* écart entre le centre du booster central et celui de ses voisins */
+  --step: calc(var(--pw) * 0.92);
   /* largeur d'une carte révélée sur téléphone */
   --cw: min(76vw, 300px, 46vh);
   color-scheme: dark;
@@ -106,6 +108,7 @@ main {
   margin: 0;
   color: var(--mut);
   text-align: center;
+  max-width: 34em;
 }
 .actions {
   display: flex;
@@ -117,22 +120,66 @@ main {
   display: none !important;
 }
 
-/* paquets 3D */
-.packs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 40px;
-  justify-content: center;
+/* ---------- carrousel de boosters ---------- */
+.carousel {
+  position: relative;
+  width: 100vw;
+  height: calc(var(--pw) * 1.583 + 28px);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.carousel.dragging {
+  cursor: grabbing;
 }
 .pack3d {
-  position: relative;
+  position: absolute;
+  top: 14px;
+  left: 50%;
   width: var(--pw);
+  margin-left: calc(var(--pw) / -2);
   aspect-ratio: 240 / 380;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  /* --o : position par rapport au booster central (-1, 0, 1...), --dx : décalage pendant le balayage */
+  transform: translateX(calc(var(--o, 0) * var(--step) + var(--dx, 0px)))
+    scale(var(--s, 1));
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.45s,
+    filter 0.45s,
+    visibility 0s;
+  will-change: transform;
+}
+.carousel.dragging .pack3d {
+  transition: none;
+}
+.pack3d[data-pos="main"] {
+  --s: 1;
+  opacity: 1;
+  z-index: 2;
+}
+.pack3d[data-pos="side"] {
+  --s: 0.62;
+  opacity: 0.55;
+  filter: saturate(0.75);
+  z-index: 1;
+}
+.pack3d[data-pos="far"] {
+  --s: 0.4;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.45s,
+    filter 0.45s,
+    visibility 0s 0.45s;
 }
 .pack3d canvas {
   position: absolute;
@@ -163,6 +210,97 @@ main {
     14px "Trebuchet MS",
     sans-serif;
   opacity: 0.85;
+}
+
+/* flèches */
+.car-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: 50%;
+  border: 1px solid #ffffff44;
+  background: #0f1226b3;
+  color: var(--fg);
+  font-size: 30px;
+  line-height: 1;
+  padding: 0 0 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.car-btn:hover {
+  background: #ffffff33;
+}
+.car-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.car-btn.prev {
+  left: max(10px, calc(50% - var(--pw) * 0.5 - 64px));
+}
+.car-btn.next {
+  right: max(10px, calc(50% - var(--pw) * 0.5 - 64px));
+}
+.carousel.single .car-btn {
+  display: none;
+}
+
+/* nom du booster + points */
+.pack-label {
+  min-height: 3em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.pack-label strong {
+  font:
+    700 20px Georgia,
+    serif;
+}
+.pack-label span {
+  color: var(--mut);
+  font-size: 14px;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: -10px;
+}
+.dot {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: #ffffff44;
+  transition:
+    width 0.25s,
+    background 0.25s;
+}
+.dot.on::before {
+  width: 22px;
+  background: var(--ac);
+}
+.dot:focus-visible {
+  outline: 3px solid #fff;
+  border-radius: 8px;
 }
 
 @keyframes deal {
@@ -441,27 +579,7 @@ main {
   }
   .stage {
     padding: 16px 0;
-  }
-
-  /* boosters : défilement horizontal avec accroche, le paquet du centre est mis en avant */
-  .packs {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 20px;
-    width: 100vw;
-    padding: 8px calc((100vw - var(--pw)) / 2);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .packs::-webkit-scrollbar,
-  .row::-webkit-scrollbar {
-    display: none;
-  }
-  .pack3d {
-    flex: none;
-    scroll-snap-align: center;
+    gap: 16px;
   }
 
   /* cartes révélées : une grande carte à la fois, on balaie pour voir les suivantes */
@@ -475,6 +593,9 @@ main {
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+  }
+  .row::-webkit-scrollbar {
+    display: none;
   }
   .row .card {
     --w: var(--cw);
@@ -505,7 +626,9 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .flip,
-  .tilt {
+  .tilt,
+  .pack3d,
+  .pack3d[data-pos="far"] {
     transition: none;
   }
 }

@@ -11,9 +11,13 @@ const FALLBACK = [
     { id: 'd5', name: 'Rome', category: 'Histoire', rarity: 'commune', description: 'Cité devenue empire.' }
 ];
 
-/* Boosters : ajoutez-en ici, puis un <div class="pack3d" id="..."> dans index.html.
+/* Boosters : pour en ajouter un, ajoutez simplement une ligne ici (le carrousel est généré automatiquement).
+   - id         : identifiant unique
+   - n          : nombre de cartes
+   - title, sub : textes dessinés sur le paquet
    - categories : si présent, une carte de CHAQUE catégorie sort (puis des cartes en plus si n > nb de catégories).
-     Sans "categories", le tirage se fait dans toutes les cartes. */
+                  Sans "categories", le tirage se fait dans toutes les cartes.
+   - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
     { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', colors: ['#4f46e5', '#c026d3', '#f59e0b'] },
     { id: 'fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
@@ -103,13 +107,55 @@ function drawPack(p, pool) {
     return cards;
 }
 
-/* ---------- boosters 3D ---------- */
-const packs = new Map();   // id -> { tear, reset }
+/* ---------- carrousel de boosters 3D ---------- */
+const packs = new Map();   // id -> { tear, reset, setActive }
+const packEls = [];
+let cur = 0;               // index du booster central
+const drag = { id: null, x0: 0, dx: 0, moved: false };
+
+/* position du booster i par rapport au central, en tenant compte de la boucle */
+function offsetOf(i) {
+    const n = PACKS.length;
+    let o = ((i - cur) % n + n) % n;
+    if (o > n / 2) o -= n;
+    return o;
+}
+
+function layout() {
+    packEls.forEach((el, i) => {
+        const o = offsetOf(i), a = Math.abs(o);
+        el.style.setProperty('--o', o);
+        el.dataset.pos = a === 0 ? 'main' : a === 1 ? 'side' : 'far';
+        el.tabIndex = a === 0 ? 0 : -1;
+        el.setAttribute('aria-hidden', a > 1 ? 'true' : 'false');
+        packs.get(PACKS[i].id).setActive(a <= 1);       // seuls le central et ses voisins sont dessinés
+    });
+    const p = PACKS[cur];
+    $('#packLabel').innerHTML =
+        `<strong>${esc(p.title)}</strong><span>${p.n} cartes · ${p.categories?.length ? esc(p.categories.join(', ')) : 'Toutes catégories'}</span>`;
+    document.querySelectorAll('#dots .dot').forEach((d, i) => d.classList.toggle('on', i === cur));
+}
+function go(d) {
+    if (busy || PACKS.length < 2) return;
+    cur = (cur + d + PACKS.length) % PACKS.length;
+    layout();
+}
+function goTo(i) {
+    if (busy || i === cur) return;
+    cur = i;
+    layout();
+}
 
 function setupPacks() {
-    for (const p of PACKS) {
-        const el = document.getElementById(p.id);
-        if (!el) { console.warn(`Div introuvable dans index.html pour le booster : ${p.id}`); continue }
+    const carousel = $('#carousel'), dots = $('#dots');
+    PACKS.forEach((p, i) => {
+        const el = document.createElement('div');
+        el.className = 'pack3d';
+        el.id = p.id;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', `Ouvrir le booster ${p.title}`);
+        carousel.append(el);
+
         let api;
         try {
             api = createPack(el, p);
@@ -117,13 +163,55 @@ function setupPacks() {
             el.classList.add('flat');
             el.innerHTML = `<b>${esc(p.title)}</b><small>${esc(p.sub)}</small>`;
             el.style.background = `linear-gradient(160deg, ${p.colors.join(',')})`;
-            api = { tear: () => new Promise(r => setTimeout(r, 500)), reset() { } };
+            api = { tear: () => new Promise(r => setTimeout(r, 500)), reset() { }, setActive() { } };
         }
         packs.set(p.id, api);
-        const go = () => openPack(p);
-        el.addEventListener('click', go);
-        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } });
-    }
+        packEls.push(el);
+
+        // le booster central s'ouvre ; un voisin vient d'abord au centre
+        el.addEventListener('click', () => {
+            if (drag.moved) return;               // c'était un balayage, pas un toucher
+            i === cur ? openPack(p) : goTo(i);
+        });
+        el.addEventListener('keydown', e => {
+            if ((e.key === 'Enter' || e.key === ' ') && i === cur) { e.preventDefault(); openPack(p) }
+        });
+
+        const d = document.createElement('button');
+        d.className = 'dot';
+        d.setAttribute('aria-label', `Booster ${p.title}`);
+        d.onclick = () => goTo(i);
+        dots.append(d);
+    });
+
+    $('#carPrev').onclick = () => go(-1);
+    $('#carNext').onclick = () => go(1);
+    if (PACKS.length < 2) { carousel.classList.add('single'); dots.hidden = true }
+
+    /* balayage au doigt ou à la souris */
+    carousel.addEventListener('pointerdown', e => {
+        if (busy || e.target.closest('.car-btn') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        drag.id = e.pointerId; drag.x0 = e.clientX; drag.dx = 0; drag.moved = false;
+        carousel.classList.add('dragging');
+    });
+    window.addEventListener('pointermove', e => {
+        if (drag.id !== e.pointerId) return;
+        drag.dx = e.clientX - drag.x0;
+        if (Math.abs(drag.dx) > 8) drag.moved = true;
+        if (drag.moved) carousel.style.setProperty('--dx', clamp(drag.dx, 240) + 'px');
+    });
+    const endDrag = e => {
+        if (drag.id !== e.pointerId) return;
+        drag.id = null;
+        carousel.classList.remove('dragging');
+        carousel.style.setProperty('--dx', '0px');
+        if (drag.moved && Math.abs(drag.dx) > 40) go(drag.dx < 0 ? 1 : -1);
+        // drag.moved reste vrai jusqu'au prochain toucher : il annule le clic qui suit le balayage
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    layout();
 }
 
 async function openPack(p) {
@@ -279,7 +367,11 @@ $('#reset').onclick = () => { if (confirm('Effacer toute la collection ?')) { st
 $('#chips').onclick = e => { const f = e.target.dataset.f; if (f) { filter = f; renderCol() } };
 document.querySelector('nav').onclick = e => { if (e.target.dataset.t) tab(e.target.dataset.t) };
 $('#modal').onclick = e => { if (e.target.id === 'modal') e.currentTarget.hidden = true };
-document.onkeydown = e => { if (e.key === 'Escape') $('#modal').hidden = true };
+document.onkeydown = e => {
+    if (e.key === 'Escape') $('#modal').hidden = true;
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#tPacks').hidden && !$('#packStage').hidden && $('#modal').hidden)
+        go(e.key === 'ArrowLeft' ? -1 : 1);
+};
 setupPacks();
 setupGyro();
 init();

@@ -165,6 +165,7 @@ export function createPack(container, { title, sub, colors }) {
     new ResizeObserver(resize).observe(container);
     resize();
     let onscreen = true;
+    let active = true;
     new IntersectionObserver(([e]) => { onscreen = e.isIntersecting; }).observe(container);
 
     // pointeur
@@ -186,7 +187,7 @@ export function createPack(container, { title, sub, colors }) {
     const setOpacity = (o) => mats.forEach((m) => { m.opacity = o; });
 
     function frame(t) {
-        if (!visible || !onscreen) return;
+        if (!visible || !onscreen || !active) return;
         cur.x += (aim.x - cur.x) * 0.1;
         cur.y += (aim.y - cur.y) * 0.1;
 
@@ -233,6 +234,7 @@ export function createPack(container, { title, sub, colors }) {
     if (!rafId) rafId = requestAnimationFrame(loop);
 
     return {
+        setActive(v) { active = v; },
         tear() {
             return new Promise((res) => {
                 if (REDUCED) { setOpacity(0); res(); return; }

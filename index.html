@@ -35,51 +35,27 @@
 
       <section id="tPacks">
         <div class="stage" id="packStage">
-          <div class="packs">
-            <div
-              class="pack3d"
-              id="pack5"
-              role="button"
-              tabindex="0"
-              aria-label="Ouvrir un booster de 5 cartes"
-            ></div>
-            <div
-              class="pack3d"
-              id="fakir"
-              role="button"
-              tabindex="0"
-              aria-label="Ouvrir un booster classique de 4 cartes"
-            ></div>
-            <div
-              class="pack3d"
-              id="packAccessoire"
-              role="button"
-              tabindex="0"
-              aria-label="Ouvrir un booster d'accessoires"
-            ></div>
-            <div
-              class="pack3d"
-              id="packBonusMalus"
-              role="button"
-              tabindex="0"
-              aria-label="Ouvrir un booster de Bonus ou Malus"
-            ></div>
-            <div
-              class="pack3d"
-              id="packCoups"
-              role="button"
-              tabindex="0"
-              aria-label="Ouvrir un booster de coups"
-            ></div>
-            <div
-              class="pack3d"
-              id="packZoneDuCorps"
-              role="button"
-              tabindex="0"
-              aria-label="Ouvrir un booster de zone corporelle"
-            ></div>
+          <!-- Les boosters sont créés par main.js à partir du tableau PACKS -->
+          <div class="carousel" id="carousel">
+            <button
+              class="car-btn prev"
+              id="carPrev"
+              aria-label="Booster précédent"
+              >‹</button
+            >
+            <button
+              class="car-btn next"
+              id="carNext"
+              aria-label="Booster suivant"
+              >›</button
+            >
           </div>
-          <p>Touchez un paquet pour l'ouvrir.</p>
+          <div class="pack-label" id="packLabel" aria-live="polite"></div>
+          <div class="dots" id="dots"></div>
+          <p
+            >Touchez le booster du centre pour l'ouvrir. <br />
+            Balayez ou utilisez ‹ › pour changer.</p
+          >
         </div>
         <div class="stage" id="reveal" hidden>
           <div class="row" id="row"></div>
