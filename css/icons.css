@@ -1,0 +1,66 @@
+/* Icônes de catégories : nom de catégorie en haut des cartes + dos de carte aux couleurs de la catégorie.
+   Ce fichier est chargé après style.css et en remplace les règles du dos de carte. */
+
+.top .cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.top .cat .ic {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* dos : couleurs issues de --h (teinte propre à chaque catégorie, définie sur la carte) */
+.card .back {
+  transform: rotateY(180deg);
+  display: grid;
+  place-items: center;
+  border: 0.45em solid hsl(var(--h) 60% 12%);
+  background:
+    repeating-linear-gradient(45deg, #ffffff12 0 0.12em, #0000 0.12em 0.8em),
+    repeating-linear-gradient(-45deg, #ffffff12 0 0.12em, #0000 0.12em 0.8em),
+    radial-gradient(circle at 50% 50%, hsl(var(--h) 55% 42%), hsl(var(--h) 60% 14%) 78%);
+  box-shadow:
+    inset 0 0 0 0.15em hsl(var(--h) 80% 82%),
+    inset 0 0 0 0.45em hsl(var(--h) 60% 12%),
+    inset 0 0 0 0.55em hsl(var(--h) 80% 82% / 0.55),
+    inset 0 0 2em #000a;
+}
+.card .back::before {
+  content: none;
+}
+.card .back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, #0000 30%, #ffffff3a 45%, #0000 60%);
+  background-size: 250% 100%;
+  background-position: var(--mx, 50%) 0;
+}
+
+/* médaillon central avec l'icône de la catégorie */
+.back .medal {
+  display: grid;
+  place-items: center;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(
+    circle at 35% 30%,
+    hsl(var(--h) 70% 66%),
+    hsl(var(--h) 60% 22%) 70%
+  );
+  border: 0.14em solid hsl(var(--h) 90% 92%);
+  box-shadow:
+    0 0 1.2em hsl(var(--h) 90% 65%),
+    inset 0 0 0.9em #000a;
+}
+.back .medal .ic {
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 0.06em 0.12em #0009);
+}

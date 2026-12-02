@@ -1,4 +1,5 @@
 import { createPack } from './pack3d-pocket.js';
+import { categoryIcon, iconSvg } from './icons.js';
 
 const KEY = 'cardmasters_v1';
 const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' } };
@@ -17,6 +18,8 @@ const FALLBACK = [
    - title, sub : textes dessinés sur le paquet
    - categories : si présent, une carte de CHAQUE catégorie sort (puis des cartes en plus si n > nb de catégories).
                   Sans "categories", le tirage se fait dans toutes les cartes.
+   - icon       : (option) nom d'une icône de js/icons.js, ou liste de noms. Par défaut : l'icône de la catégorie
+                  (une seule catégorie) ou les icônes de toutes les catégories du booster.
    - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
     { id: 'fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
@@ -50,11 +53,11 @@ function cardEl(c, faceDown) {
     el.style.setProperty('--h', hue(c.category));
     el.innerHTML = `<div class="tilt"><div class="flip">
     <div class="face front">
-      <div class="top"><span>${esc(c.category)}</span><span>${RAR[c.rarity].s}</span></div>
+      <div class="top"><span class="cat">${iconSvg(categoryIcon(c.category), { cls: 'ic' })}${esc(c.category)}</span><span>${RAR[c.rarity].s}</span></div>
       <div class="art">${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc([...String(c.name)][0] || '?')}</b></div>
       <h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div class="foil"></div>
     </div>
-    <div class="face back"></div></div></div>`;
+    <div class="face back"><span class="medal">${iconSvg(categoryIcon(c.category), { cls: 'ic' })}</span></div></div></div>`;
     const set = (rx, ry, mx, my) => { const s = el.style; s.setProperty('--rx', rx + 'deg'); s.setProperty('--ry', ry + 'deg'); s.setProperty('--mx', mx + '%'); s.setProperty('--my', my + '%') };
     el.addEventListener('pointermove', e => {
         // carte face cachée, ou gyroscope actif (le toucher ne doit pas écraser l'effet) : on ignore

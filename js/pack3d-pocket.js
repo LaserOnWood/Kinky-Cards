@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { packIcons, loadIcon } from './icons.js';
 
 /* Dimensions du paquet (unités three.js) : proportions d'un booster de TCG, nettement plus haut que large */
 const W = 2.0, H = 3.7, D = 0.42;
@@ -65,16 +66,23 @@ function star(x, cx, cy, R, fill, glow) {
     x.restore();
 }
 
-/* motif de petits médaillons en quinconce (en-tête et bande basse) */
-function tiles(x, px, py, w, h, alpha) {
+/* motif de petits médaillons en quinconce (en-tête et bande basse), avec les icônes du paquet */
+function tiles(x, px, py, w, h, alpha, icons = []) {
     const s = 54;
     x.save();
     x.beginPath(); x.rect(px, py, w, h); x.clip();
     x.strokeStyle = `rgba(255,255,255,${alpha})`; x.lineWidth = 3;
-    for (let r = 0, y = py - s / 2; y < py + h + s; y += s * 0.9, r++) {
-        for (let cx = px + (r % 2 ? s / 2 : 0) - s / 2; cx < px + w + s; cx += s) {
+    for (let r = 0, y = py - s / 2, k = 0; y < py + h + s; y += s * 0.9, r++) {
+        for (let cx = px + (r % 2 ? s / 2 : 0) - s / 2; cx < px + w + s; cx += s, k++) {
             x.beginPath(); x.arc(cx, y, s * 0.32, 0, Math.PI * 2); x.stroke();
-            star(x, cx, y, s * 0.2, `rgba(255,255,255,${alpha})`, 'transparent');
+            if (icons.length) {
+                const d = s * 0.42;
+                x.globalAlpha = Math.min(1, alpha * 3.2);
+                x.drawImage(icons[k % icons.length], cx - d / 2, y - d / 2, d, d);
+                x.globalAlpha = 1;
+            } else {
+                star(x, cx, y, s * 0.2, `rgba(255,255,255,${alpha})`, 'transparent');
+            }
         }
     }
     x.restore();
@@ -108,13 +116,13 @@ function splitTitle(t) {
 }
 
 /* bandes d'en-tête et de pied : couleur du paquet, motif, soudure crantée */
-function band(x, cw, y0, y1, colors, ridgeTop) {
+function band(x, cw, y0, y1, colors, ridgeTop, icons) {
     const h = y1 - y0;
     x.fillStyle = '#241257'; x.fillRect(0, y0, cw, h);
     const g = x.createLinearGradient(0, y0, cw, y1);
     g.addColorStop(0, colors[0]); g.addColorStop(1, colors[1]);
     x.globalAlpha = 0.9; x.fillStyle = g; x.fillRect(0, y0, cw, h); x.globalAlpha = 1;
-    tiles(x, 0, y0, cw, h, 0.13);
+    tiles(x, 0, y0, cw, h, 0.13, icons);
     const sh = x.createLinearGradient(0, y0, 0, y1);
     sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.28)');
     x.fillStyle = sh; x.fillRect(0, y0, cw, h);
@@ -126,8 +134,41 @@ function band(x, cw, y0, y1, colors, ridgeTop) {
     for (let i = 3; i < cw; i += 6) x.fillRect(i, ry, 1.5, 16);
 }
 
+/* emblème central : un grand médaillon (1 icône) ou une couronne de médaillons autour d'une étoile (plusieurs) */
+function medal(x, mx, my, R, img, isz, glow) {
+    const g = x.createRadialGradient(mx, my - R * 0.3, R * 0.1, mx, my, R);
+    g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,.08)');
+    x.save();
+    x.shadowColor = glow; x.shadowBlur = R * 0.6;
+    x.beginPath(); x.arc(mx, my, R, 0, Math.PI * 2); x.fillStyle = g; x.fill();
+    x.restore();
+    x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.75)';
+    x.beginPath(); x.arc(mx, my, R, 0, Math.PI * 2); x.stroke();
+    x.save();
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = R * 0.12; x.shadowOffsetY = R * 0.05;
+    x.drawImage(img, mx - isz / 2, my - isz / 2, isz, isz);
+    x.restore();
+}
+function emblem(x, cx, cy, icons, glow) {
+    if (!icons.length) {                                      // icônes pas encore chargées : étoile
+        const sg = x.createLinearGradient(0, cy - 150, 0, cy + 150);
+        sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#ffe9a8');
+        star(x, cx, cy, 150, sg, glow);
+    } else if (icons.length === 1) {
+        medal(x, cx, cy, 155, icons[0], 200, glow);
+    } else {
+        const ry = cy - 22;                                   // remonté : le bas reste au-dessus du titre
+        star(x, cx, ry, 56, '#fff3c4', glow);
+        const n = icons.length, R = n <= 3 ? 52 : 44;
+        icons.forEach((im, i) => {
+            const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+            medal(x, cx + Math.cos(a) * 118, ry + Math.sin(a) * 118, R, im, R * 1.3, glow);
+        });
+    }
+}
+
 /* grande illustration centrale : image du paquet si fournie, sinon scène lumineuse générée */
-function scene(x, cw, y0, y1, colors, seed, img) {
+function scene(x, cw, y0, y1, colors, seed, img, icons) {
     const h = y1 - y0, r = rng(seed);
     x.save();
     x.beginPath(); x.rect(0, y0, cw, h); x.clip();
@@ -163,10 +204,7 @@ function scene(x, cw, y0, y1, colors, seed, img) {
             x.fillStyle = bg; x.fillRect(bx - br, by - br, br * 2, br * 2);
         }
         x.globalCompositeOperation = 'source-over';
-        // emblème central
-        const sg = x.createLinearGradient(0, cy - 150, 0, cy + 150);
-        sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#ffe9a8');
-        star(x, cx, cy, 150, sg, colors[2]);
+        emblem(x, cx, cy, icons, colors[2]);
     }
     // assombrit le bas pour que le titre reste lisible
     const v = x.createLinearGradient(0, y0 + h * 0.5, 0, y1);
@@ -208,15 +246,15 @@ const RAD = CW * 0.065;                           // rayon des coins arrondis
 /* Dessine une face du paquet dans un canvas (face avant ou dos) */
 function paintFace(cv, o, back) {
     const cw = CW, ch = CH, x = cv.getContext('2d');
-    const { title, sub, colors, code, img } = o;
+    const { title, sub, colors, code, img, icons = [] } = o;
     x.clearRect(0, 0, cw, ch);
     x.save();
     rr(x, 0, 0, cw, ch, RAD); x.clip();                       // coins arrondis (le reste reste transparent)
 
     const headH = ch * HEAD, footY = ch * FOOT, artY = headH + 14;
-    scene(x, cw, artY, footY, colors, hashStr(title), img);
-    band(x, cw, 0, headH, colors, true);
-    band(x, cw, footY, ch, colors, false);
+    scene(x, cw, artY, footY, colors, hashStr(title), img, icons);
+    band(x, cw, 0, headH, colors, true, icons);
+    band(x, cw, footY, ch, colors, false, icons);
     tearLine(x, cw, headH);
     x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, footY - 1, cw, 2);
 
@@ -338,9 +376,10 @@ function loop(now) {
  * Champs lus dans l'objet du paquet : title, sub, colors, et en option
  *   code  : texte de la pastille en haut à droite (défaut « K1 »)
  *   image : chemin d'une illustration (jpg/png/webp, même domaine) qui remplace la scène générée
+ *   icon  : nom d'une icône Lucide (ou liste de noms) ; sinon on prend celles des catégories (voir icons.js)
  * @returns {{ tear: () => Promise<void>, reset: () => void }}
  */
-export function createPack(container, { title, sub, colors, code = 'K1', image }) {
+export function createPack(container, { title, sub, colors, code = 'K1', image, icon, categories }) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -364,7 +403,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image }
     scene3.add(key, burst);
 
     // textures : face avant, dos et relief sont dessinés dans des canvas qu'on peut redessiner (image chargée en retard)
-    const opts = { title, sub, colors, code, img: null };
+    const opts = { title, sub, colors, code, img: null, icons: [] };
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const cvFront = mk(CW, CH), cvBack = mk(CW, CH), cvBump = mk(256, Math.round(256 * H / W));
     const front = new THREE.CanvasTexture(cvFront), back = new THREE.CanvasTexture(cvBack), relief = new THREE.CanvasTexture(cvBump);
@@ -382,6 +421,11 @@ export function createPack(container, { title, sub, colors, code = 'K1', image }
         im.onload = () => { opts.img = im; repaint(); };
         im.src = image;
     }
+    // icônes du paquet (chargées en images, puis la texture est redessinée)
+    Promise.all(packIcons({ icon, categories }).map((n) => loadIcon(n, '#fff6d6'))).then((list) => {
+        opts.icons = list.filter(Boolean);
+        repaint();
+    });
 
     // matériaux
     const mats = [];
