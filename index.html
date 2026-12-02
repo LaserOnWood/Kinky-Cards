@@ -79,5 +79,13 @@
     </main>
     <div class="modal" id="modal" hidden></div>
     <script type="module" src="js/main.js"></script>
+    <script>
+      // cache et mode hors ligne (nécessite https ou localhost)
+      if ("serviceWorker" in navigator) {
+        addEventListener("load", () =>
+          navigator.serviceWorker.register("./sw.js").catch(() => {}),
+        );
+      }
+    </script>
   </body>
 </html>
