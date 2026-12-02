@@ -1,0 +1,558 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* Dimensions du paquet (unités three.js) : proportions d'un booster de TCG, nettement plus haut que large */
+const W = 2.0, H = 3.7, D = 0.42;
+const HEAD = 0.165;                 // part de la hauteur occupée par l'en-tête (= la languette arrachée à l'ouverture)
+const FOOT = 0.925;                 // début de la bande basse
+const STRIP = H * HEAD;
+const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BUMP = 1.5;                   // relief des petits plis du film : 0 = lisse, 4 = très froissé
+const IRIS = 0.35;                  // reflets irisés (holographiques) : 0 = aucun, 1 = très marqués
+
+/* ---------- forme ---------- */
+
+/* Épaisseur selon la hauteur : le paquet est pincé (soudé) en haut et en bas */
+function profile(y) {
+    const t = Math.abs(y) / (H / 2);              // 0 = centre, 1 = bord
+    const k = Math.min(1, Math.max(0, (1 - t) / 0.2));
+    const smooth = k * k * (3 - 2 * k);
+    return 0.07 + 0.93 * smooth * (1 - 0.2 * t * t);
+}
+
+/* Sachet bombé : épais au centre, aminci sur les côtés comme sur la hauteur */
+function makeGeometry(height, centerY, hSeg) {
+    const g = new THREE.BoxGeometry(W, height, D, 16, hSeg, 1);
+    g.translate(0, centerY, 0);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+        const sx = Math.abs(p.getX(i)) / (W / 2);
+        p.setZ(i, p.getZ(i) * profile(p.getY(i)) * (1 - 0.72 * sx * sx * sx));
+    }
+    g.computeVertexNormals();
+    return g;
+}
+
+/* ---------- outils de dessin (canvas 2D) ---------- */
+
+const rr = (x, px, py, w, h, r) => {
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.arcTo(px + w, py, px + w, py + h, r);
+    x.arcTo(px + w, py + h, px, py + h, r);
+    x.arcTo(px, py + h, px, py, r);
+    x.arcTo(px, py, px + w, py, r);
+    x.closePath();
+};
+const rng = (seed) => () => {                     // petit générateur pseudo-aléatoire reproductible
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+
+function star(x, cx, cy, R, fill, glow) {
+    x.save();
+    x.shadowColor = glow; x.shadowBlur = R * 0.5;
+    x.fillStyle = fill;
+    x.beginPath();
+    for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4 - Math.PI / 2, rad = i % 2 ? R * 0.36 : R;
+        x.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    x.closePath(); x.fill();
+    x.restore();
+}
+
+/* motif de petits médaillons en quinconce (en-tête et bande basse) */
+function tiles(x, px, py, w, h, alpha) {
+    const s = 54;
+    x.save();
+    x.beginPath(); x.rect(px, py, w, h); x.clip();
+    x.strokeStyle = `rgba(255,255,255,${alpha})`; x.lineWidth = 3;
+    for (let r = 0, y = py - s / 2; y < py + h + s; y += s * 0.9, r++) {
+        for (let cx = px + (r % 2 ? s / 2 : 0) - s / 2; cx < px + w + s; cx += s) {
+            x.beginPath(); x.arc(cx, y, s * 0.32, 0, Math.PI * 2); x.stroke();
+            star(x, cx, y, s * 0.2, `rgba(255,255,255,${alpha})`, 'transparent');
+        }
+    }
+    x.restore();
+}
+
+/* texte épais avec dégradé, contour sombre et liseré clair (effet biseauté) */
+function bevelText(x, text, cx, cy, size, tpl, top, bottom, outline, lw) {
+    x.save();
+    x.font = tpl.replace('{s}', size);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = size * 0.12; x.shadowOffsetY = size * 0.06;
+    x.lineWidth = lw; x.strokeStyle = outline; x.strokeText(text, cx, cy);
+    x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
+    const g = x.createLinearGradient(0, cy - size / 2, 0, cy + size / 2);
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    x.fillStyle = g; x.fillText(text, cx, cy);
+    x.lineWidth = Math.max(1.5, lw * 0.1); x.strokeStyle = 'rgba(255,255,255,.45)'; x.strokeText(text, cx, cy);
+    x.restore();
+}
+const FONT = '900 {s}px "Arial Black", "Trebuchet MS", Impact, sans-serif';
+function fitSize(x, text, tpl, maxW, maxSize) {
+    x.save(); x.font = tpl.replace('{s}', 100);
+    const w = x.measureText(text).width; x.restore();
+    return Math.min(maxSize, 100 * maxW / w);
+}
+function splitTitle(t) {
+    const w = String(t).trim().toUpperCase().split(/\s+/);
+    if (w.length <= 2) return w;
+    const m = Math.ceil(w.length / 2);
+    return [w.slice(0, m).join(' '), w.slice(m).join(' ')];
+}
+
+/* bandes d'en-tête et de pied : couleur du paquet, motif, soudure crantée */
+function band(x, cw, y0, y1, colors, ridgeTop) {
+    const h = y1 - y0;
+    x.fillStyle = '#241257'; x.fillRect(0, y0, cw, h);
+    const g = x.createLinearGradient(0, y0, cw, y1);
+    g.addColorStop(0, colors[0]); g.addColorStop(1, colors[1]);
+    x.globalAlpha = 0.9; x.fillStyle = g; x.fillRect(0, y0, cw, h); x.globalAlpha = 1;
+    tiles(x, 0, y0, cw, h, 0.13);
+    const sh = x.createLinearGradient(0, y0, 0, y1);
+    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.28)');
+    x.fillStyle = sh; x.fillRect(0, y0, cw, h);
+    // fines stries verticales de la soudure
+    const ry = ridgeTop ? y0 : y1 - 16;
+    x.fillStyle = 'rgba(0,0,0,.22)';
+    for (let i = 0; i < cw; i += 6) x.fillRect(i, ry, 2, 16);
+    x.fillStyle = 'rgba(255,255,255,.14)';
+    for (let i = 3; i < cw; i += 6) x.fillRect(i, ry, 1.5, 16);
+}
+
+/* grande illustration centrale : image du paquet si fournie, sinon scène lumineuse générée */
+function scene(x, cw, y0, y1, colors, seed, img) {
+    const h = y1 - y0, r = rng(seed);
+    x.save();
+    x.beginPath(); x.rect(0, y0, cw, h); x.clip();
+    x.fillStyle = '#140a33'; x.fillRect(0, y0, cw, h);
+    if (img && img.complete && img.naturalWidth) {
+        const s = Math.max(cw / img.naturalWidth, h / img.naturalHeight);
+        const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+        x.drawImage(img, (cw - iw) / 2, y0 + (h - ih) / 2, iw, ih);
+    } else {
+        const g = x.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(0, colors[2]); g.addColorStop(0.55, colors[1]); g.addColorStop(1, colors[0]);
+        x.globalAlpha = 0.95; x.fillStyle = g; x.fillRect(0, y0, cw, h); x.globalAlpha = 1;
+        const cx = cw / 2, cy = y0 + h * 0.4;
+        // rayons de lumière
+        x.save(); x.translate(cx, cy); x.globalAlpha = 0.13; x.fillStyle = '#fff';
+        for (let i = 0; i < 14; i++) {
+            const a = i * Math.PI * 2 / 14 + r() * 0.1;
+            x.beginPath(); x.moveTo(0, 0);
+            x.lineTo(Math.cos(a) * h, Math.sin(a) * h);
+            x.lineTo(Math.cos(a + 0.1) * h, Math.sin(a + 0.1) * h);
+            x.fill();
+        }
+        x.restore();
+        const rg = x.createRadialGradient(cx, cy, 0, cx, cy, h * 0.5);
+        rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(0.35, 'rgba(255,255,255,.22)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = rg; x.fillRect(0, y0, cw, h);
+        // bokeh
+        x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 46; i++) {
+            const bx = r() * cw, by = y0 + r() * h, br = 5 + r() * 24;
+            const bg = x.createRadialGradient(bx, by, 0, bx, by, br);
+            bg.addColorStop(0, `rgba(255,240,200,${0.25 + r() * 0.3})`); bg.addColorStop(1, 'rgba(255,240,200,0)');
+            x.fillStyle = bg; x.fillRect(bx - br, by - br, br * 2, br * 2);
+        }
+        x.globalCompositeOperation = 'source-over';
+        // emblème central
+        const sg = x.createLinearGradient(0, cy - 150, 0, cy + 150);
+        sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#ffe9a8');
+        star(x, cx, cy, 150, sg, colors[2]);
+    }
+    // assombrit le bas pour que le titre reste lisible
+    const v = x.createLinearGradient(0, y0 + h * 0.5, 0, y1);
+    v.addColorStop(0, 'rgba(10,4,30,0)'); v.addColorStop(1, 'rgba(10,4,30,.6)');
+    x.fillStyle = v; x.fillRect(0, y0, cw, h);
+    x.restore();
+}
+
+/* liseré blanc / cyan lumineux le long de la ligne de déchirure */
+function tearLine(x, cw, y) {
+    x.save();
+    x.fillStyle = '#fff'; x.fillRect(0, y, cw, 3);
+    const cg = x.createLinearGradient(0, 0, cw, 0);
+    cg.addColorStop(0, '#2bb8ff'); cg.addColorStop(0.5, '#a6ecff'); cg.addColorStop(1, '#2bb8ff');
+    x.shadowColor = '#4fd3ff'; x.shadowBlur = 12;
+    x.fillStyle = cg; x.fillRect(0, y + 3, cw, 8);
+    x.shadowBlur = 0;
+    x.fillStyle = '#fff'; x.fillRect(0, y + 11, cw, 3);
+    x.restore();
+}
+
+/* effet « sachet gonflé » : bords sombres, reflet diagonal, liseré brillant */
+function puff(x, cw, ch, R) {
+    const g = x.createLinearGradient(0, 0, cw, 0);
+    g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.045, 'rgba(0,0,0,.18)'); g.addColorStop(0.12, 'rgba(0,0,0,0)');
+    g.addColorStop(0.88, 'rgba(0,0,0,0)'); g.addColorStop(0.955, 'rgba(0,0,0,.2)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+    x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+    const s = x.createLinearGradient(0, 0, cw, ch * 0.5);
+    s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(0.38, 'rgba(255,255,255,0)');
+    s.addColorStop(0.46, 'rgba(255,255,255,.16)'); s.addColorStop(0.54, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = s; x.fillRect(0, 0, cw, ch);
+    rr(x, 3, 3, cw - 6, ch - 6, R - 3);
+    x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.3)'; x.stroke();
+}
+
+const CW = 512, CH = Math.round(CW * H / W);
+const RAD = CW * 0.065;                           // rayon des coins arrondis
+
+/* Dessine une face du paquet dans un canvas (face avant ou dos) */
+function paintFace(cv, o, back) {
+    const cw = CW, ch = CH, x = cv.getContext('2d');
+    const { title, sub, colors, code, img } = o;
+    x.clearRect(0, 0, cw, ch);
+    x.save();
+    rr(x, 0, 0, cw, ch, RAD); x.clip();                       // coins arrondis (le reste reste transparent)
+
+    const headH = ch * HEAD, footY = ch * FOOT, artY = headH + 14;
+    scene(x, cw, artY, footY, colors, hashStr(title), img);
+    band(x, cw, 0, headH, colors, true);
+    band(x, cw, footY, ch, colors, false);
+    tearLine(x, cw, headH);
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, footY - 1, cw, 2);
+
+    // logo du jeu + pastille
+    bevelText(x, 'KINKY', cw / 2 - 8, headH * 0.42, 64, FONT, '#fff6b0', '#ffb300', '#1a2a8a', 12);
+    rr(x, cw / 2 - 62, headH * 0.66, 108, 26, 13);
+    x.fillStyle = '#d92b3a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    x.fillStyle = '#fff'; x.font = '800 17px "Trebuchet MS", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('CARDS', cw / 2 - 8, headH * 0.66 + 14);
+    rr(x, cw - 94, 24, 70, 34, 7);
+    x.fillStyle = '#0b0b10'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.35)'; x.stroke();
+    x.fillStyle = '#fff'; x.font = '800 20px "Trebuchet MS", sans-serif';
+    x.fillText(code, cw - 59, 42);
+
+    if (!back) {
+        // titre en lettres biseautées
+        const lines = splitTitle(title);
+        const size = Math.min(...lines.map((l) => fitSize(x, l, FONT, cw * 0.84, 84)));
+        const last = ch * 0.775;
+        lines.forEach((l, i) => {
+            const cy = last - (lines.length - 1 - i) * size * 0.98;
+            bevelText(x, l, cw / 2, cy, size, FONT, '#ffffff', '#b9a6ff', '#1d0a4a', size * 0.2);
+        });
+        // bandeau du nom
+        const txt = String(sub).toUpperCase();
+        let ts = 30;
+        x.font = FONT.replace('{s}', ts);
+        while (x.measureText(txt).width + 100 > cw * 0.86 && ts > 14) { ts -= 1; x.font = FONT.replace('{s}', ts); }
+        const bh = 52, bw = Math.min(cw * 0.86, x.measureText(txt).width + 100), cy = ch * 0.872, cx = cw / 2, k = bh * 0.6;
+        const poly = (inset) => {
+            x.beginPath();
+            x.moveTo(cx - bw / 2 + inset, cy);
+            x.lineTo(cx - bw / 2 + k, cy - bh / 2 + inset); x.lineTo(cx + bw / 2 - k, cy - bh / 2 + inset);
+            x.lineTo(cx + bw / 2 - inset, cy);
+            x.lineTo(cx + bw / 2 - k, cy + bh / 2 - inset); x.lineTo(cx - bw / 2 + k, cy + bh / 2 - inset);
+            x.closePath();
+        };
+        x.save();
+        x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 12; x.shadowOffsetY = 5;
+        poly(0); x.fillStyle = '#3b1206'; x.fill();
+        x.restore();
+        poly(4);
+        const bg = x.createLinearGradient(0, cy - bh / 2, 0, cy + bh / 2);
+        bg.addColorStop(0, '#ffd98a'); bg.addColorStop(0.5, '#f59a2c'); bg.addColorStop(1, '#d9601a');
+        x.fillStyle = bg; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.7)'; x.stroke();
+        bevelText(x, txt, cx, cy + 1, ts, FONT, '#ffffff', '#ffe7c2', '#4a1a06', ts * 0.3);
+    } else {
+        // dos : panneau sombre avec une liste de lignes, comme la liste des cartes du paquet
+        x.fillStyle = 'rgba(10,5,30,.42)'; x.fillRect(0, artY, cw, footY - artY);
+        const px = cw * 0.2, pw = cw * 0.6;
+        rr(x, px, ch * 0.3, pw, ch * 0.42, 18);
+        x.fillStyle = 'rgba(10,5,30,.55)'; x.fill();
+        x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.35)'; x.stroke();
+        for (let i = 0; i < 8; i++) {
+            const y = ch * 0.33 + i * ch * 0.047;
+            star(x, px + 34, y + 8, 11, 'rgba(255,233,168,.9)', 'transparent');
+            x.fillStyle = 'rgba(255,255,255,.45)'; rr(x, px + 62, y + 2, pw - 100 - (i % 3) * 26, 12, 6); x.fill();
+        }
+        bevelText(x, String(title).toUpperCase(), cw / 2, ch * 0.8, Math.min(46, fitSize(x, String(title).toUpperCase(), FONT, cw * 0.8, 46)), FONT, '#fff', '#c9b8ff', '#1d0a4a', 9);
+    }
+
+    puff(x, cw, ch, RAD);
+    x.restore();
+}
+
+/* Petit relief : plis doux du film plastique */
+function paintBump(cv) {
+    const cw = cv.width, ch = cv.height, x = cv.getContext('2d');
+    x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch);
+    const r = rng(42);
+    for (let i = 0; i < 40; i++) {
+        const px = r() * cw, w = 3 + r() * 12;
+        const a = (0.08 + r() * 0.17) * (r() < 0.5 ? -1 : 1);
+        const g = x.createLinearGradient(px - w, 0, px + w, 0);
+        g.addColorStop(0, 'rgba(128,128,128,0)');
+        g.addColorStop(0.5, a > 0 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${-a})`);
+        g.addColorStop(1, 'rgba(128,128,128,0)');
+        x.fillStyle = g;
+        x.fillRect(px - w, r() * ch * 0.2, w * 2, ch * (0.5 + r() * 0.4));
+    }
+    // stries des soudures
+    for (const y0 of [0, ch * HEAD - 4, ch * FOOT, ch - ch * 0.02]) {
+        for (let i = 0; i < cw; i += 3) { x.fillStyle = i % 6 ? '#a0a0a0' : '#606060'; x.fillRect(i, y0, 1.5, ch * 0.02); }
+    }
+}
+
+/* Petite tache lumineuse ronde pour les étincelles */
+function sparkTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const x = cv.getContext('2d');
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, '#ffe9a8cc'); g.addColorStop(1, '#ffe9a800');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+}
+
+/* portion verticale d'une texture (0 = bas, 1 = haut) ; le clone est mémorisé pour pouvoir le rafraîchir */
+function slice(tex, from, to, track) {
+    const t = tex.clone();
+    t.needsUpdate = true;
+    t.repeat.set(1, to - from);
+    t.offset.set(0, from);
+    track.push(t);
+    return t;
+}
+
+const loops = new Set();
+let rafId = 0;
+function loop(now) {
+    for (const fn of loops) fn(now / 1000);
+    rafId = loops.size ? requestAnimationFrame(loop) : 0;
+}
+
+/**
+ * Crée un booster 3D dans `container`.
+ * Champs lus dans l'objet du paquet : title, sub, colors, et en option
+ *   code  : texte de la pastille en haut à droite (défaut « K1 »)
+ *   image : chemin d'une illustration (jpg/png/webp, même domaine) qui remplace la scène générée
+ * @returns {{ tear: () => Promise<void>, reset: () => void }}
+ */
+export function createPack(container, { title, sub, colors, code = 'K1', image }) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.append(renderer.domElement);
+    renderer.domElement.style.display = 'block';
+
+    const scene3 = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene3.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene3.environmentIntensity = 0.9;
+
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+    camera.position.set(0, 0, 9.5);
+
+    const key = new THREE.PointLight(0xffffff, 40, 20);
+    key.position.set(2, 2, 5);
+    const burst = new THREE.PointLight(0xffe9a8, 0, 14);
+    burst.position.set(0, 1.6, 2.5);
+    scene3.add(key, burst);
+
+    // textures : face avant, dos et relief sont dessinés dans des canvas qu'on peut redessiner (image chargée en retard)
+    const opts = { title, sub, colors, code, img: null };
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const cvFront = mk(CW, CH), cvBack = mk(CW, CH), cvBump = mk(256, Math.round(256 * H / W));
+    const front = new THREE.CanvasTexture(cvFront), back = new THREE.CanvasTexture(cvBack), relief = new THREE.CanvasTexture(cvBump);
+    for (const t of [front, back]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+    const clones = [];
+    const repaint = () => {
+        paintFace(cvFront, opts, false); paintFace(cvBack, opts, true);
+        [front, back, ...clones].forEach((t) => { t.needsUpdate = true; });
+    };
+    paintBump(cvBump);
+    paintFace(cvFront, opts, false); paintFace(cvBack, opts, true);
+    if (image) {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => { opts.img = im; repaint(); };
+        im.src = image;
+    }
+
+    // matériaux
+    const mats = [];
+    const faceMat = (map, bump) => {
+        const m = new THREE.MeshPhysicalMaterial({
+            map, bumpMap: bump, bumpScale: BUMP,
+            emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.22,      // garde les couleurs vives malgré l'éclairage
+            metalness: 0.15, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08,
+            iridescence: IRIS, iridescenceIOR: 1.35, iridescenceThicknessRange: [120, 420],
+            transparent: true, alphaTest: 0.02                                    // coins arrondis transparents
+        });
+        mats.push(m); return m;
+    };
+    const sideMat = () => {
+        const m = new THREE.MeshStandardMaterial({ color: 0xb9bccb, metalness: 0.9, roughness: 0.35, transparent: true });
+        mats.push(m); return m;
+    };
+    const build = (from, to) => [
+        sideMat(), sideMat(), sideMat(), sideMat(),
+        faceMat(slice(front, from, to, clones), slice(relief, from, to, clones)),
+        faceMat(slice(back, from, to, clones), slice(relief, from, to, clones))
+    ];
+
+    const bodyH = H - STRIP;
+    const body = new THREE.Mesh(makeGeometry(bodyH, -STRIP / 2, 48), build(0, bodyH / H));
+    const strip = new THREE.Mesh(makeGeometry(STRIP, H / 2 - STRIP / 2, 8), build(bodyH / H, 1));
+    // la languette pivote autour de son coin bas gauche : elle se décolle en partant de la droite
+    const stripPivot = new THREE.Group();
+    stripPivot.position.set(-W / 2, H / 2 - STRIP, 0);
+    strip.position.set(W / 2, -(H / 2 - STRIP), 0);
+    stripPivot.add(strip);
+
+    const root = new THREE.Group();
+    root.add(body, stripPivot);
+    scene3.add(root);
+
+    // étincelles qui jaillissent de la déchirure
+    const SPARKS = 80;
+    const sparkPos = new Float32Array(SPARKS * 3), sparkVel = new Float32Array(SPARKS * 3);
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({
+        map: sparkTexture(), size: 0.16, transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const sparks = new THREE.Points(sparkGeo, sparkMat);
+    sparks.frustumCulled = false;
+    scene3.add(sparks);
+    let sparked = false, lastT = 0;
+    function spawnSparks() {
+        for (let i = 0; i < SPARKS; i++) {
+            sparkPos.set([(Math.random() - 0.5) * W, H / 2 - STRIP, 0.3], i * 3);
+            sparkVel.set([(Math.random() - 0.5) * 1.6, 0.8 + Math.random() * 2.2, 0.4 + Math.random() * 1.4], i * 3);
+        }
+        sparkGeo.attributes.position.needsUpdate = true;
+        sparked = true;
+    }
+
+    // taille
+    let visible = false;
+    const resize = () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        visible = w > 0 && h > 0;
+        if (!visible) return;
+        renderer.setSize(w, h, false);
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+    };
+    new ResizeObserver(resize).observe(container);
+    resize();
+    let onscreen = true;
+    let active = true;
+    new IntersectionObserver(([e]) => { onscreen = e.isIntersecting; }).observe(container);
+
+    // pointeur
+    const aim = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
+    let hover = false;
+    container.addEventListener('pointermove', (e) => {
+        const b = container.getBoundingClientRect();
+        aim.x = ((e.clientX - b.left) / b.width - 0.5) * 2;
+        aim.y = ((e.clientY - b.top) / b.height - 0.5) * 2;
+        hover = true;
+    });
+    container.addEventListener('pointerleave', () => { aim.x = aim.y = 0; hover = false; });
+
+    // animation de déchirure
+    let anim = null, resolveTear = null;
+    const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+    const SHAKE = 0.55, RIP = 0.6, OUT = 0.4;
+
+    const setOpacity = (o) => mats.forEach((m) => { m.opacity = o; });
+
+    function frame(t) {
+        if (!visible || !onscreen || !active) return;
+        const dt = Math.min(0.05, t - (lastT || t)); lastT = t;
+        cur.x += (aim.x - cur.x) * 0.1;
+        cur.y += (aim.y - cur.y) * 0.1;
+
+        if (!anim) {
+            const idle = REDUCED ? 0 : 1;
+            root.position.set(0, Math.sin(t * 1.4) * 0.09 * idle, 0);
+            root.rotation.set(
+                cur.y * 0.45 + Math.sin(t * 0.9) * 0.04 * idle,
+                cur.x * 0.7 + Math.sin(t * 0.7) * 0.25 * idle,
+                Math.sin(t * 1.1) * 0.02 * idle
+            );
+            key.position.set(cur.x * 4 + (hover ? 0 : Math.sin(t) * 2.5), -cur.y * 4 + 1.5, 4.5);
+        } else {
+            const e = t - anim.t0;
+            if (e < SHAKE) {
+                const k = e / SHAKE;
+                root.rotation.z = Math.sin(e * 55) * 0.09 * k;
+                root.rotation.y = cur.x * 0.3;
+                root.position.x = Math.sin(e * 70) * 0.05 * k;
+                burst.intensity = 30 * k;
+            } else if (e < SHAKE + RIP) {
+                const k = ease((e - SHAKE) / RIP);
+                root.rotation.z = 0; root.position.x = 0;
+                if (!sparked) spawnSparks();
+                stripPivot.rotation.z = 0.75 * k;
+                stripPivot.rotation.x = -0.35 * k;
+                stripPivot.position.set(-W / 2 + 0.5 * k, H / 2 - STRIP + 0.25 * k, 0.5 * k);
+                burst.intensity = 30 + 160 * k;
+            } else {
+                const k = ease((e - SHAKE - RIP) / OUT);
+                root.position.z = 2.2 * k;
+                root.scale.setScalar(1 + 0.25 * k);
+                stripPivot.rotation.z = 0.75 + 0.7 * k;
+                stripPivot.position.set(-W / 2 + 0.5 + 1.2 * k, H / 2 - STRIP + 0.25 + 1.8 * k, 0.5 + 0.8 * k);
+                setOpacity(1 - k);
+                burst.intensity = 190 * (1 - k);
+                if (e >= SHAKE + RIP + OUT && resolveTear) {
+                    const r = resolveTear; resolveTear = null; r();
+                }
+            }
+        }
+        if (sparked) {
+            for (let i = 0; i < SPARKS * 3; i += 3) {
+                sparkVel[i + 1] -= 2.5 * dt;                       // gravité
+                sparkPos[i] += sparkVel[i] * dt;
+                sparkPos[i + 1] += sparkVel[i + 1] * dt;
+                sparkPos[i + 2] += sparkVel[i + 2] * dt;
+            }
+            sparkGeo.attributes.position.needsUpdate = true;
+            const age = anim ? t - anim.t0 - SHAKE : 0;
+            sparkMat.opacity = Math.max(0, 1 - age / (RIP + OUT));
+        }
+        renderer.render(scene3, camera);
+    }
+    const run = (t) => frame(t);
+    loops.add(run);
+    if (!rafId) rafId = requestAnimationFrame(loop);
+
+    return {
+        setActive(v) { active = v; },
+        tear() {
+            return new Promise((res) => {
+                if (REDUCED) { setOpacity(0); res(); return; }
+                resolveTear = res;
+                anim = { t0: performance.now() / 1000 };
+            });
+        },
+        reset() {
+            anim = null; resolveTear = null;
+            setOpacity(1);
+            root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
+            stripPivot.rotation.set(0, 0, 0);
+            stripPivot.position.set(-W / 2, H / 2 - STRIP, 0);
+            burst.intensity = 0;
+            sparked = false; sparkMat.opacity = 0;
+        }
+    };
+}

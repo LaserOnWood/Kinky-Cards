@@ -1,4 +1,4 @@
-import { createPack } from './pack3d.js';
+import { createPack } from './pack3d-pocket.js';
 
 const KEY = 'cardmasters_v1';
 const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' } };
