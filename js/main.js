@@ -37,10 +37,16 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const nr = r => { r = norm(r); r = RAR_ALIAS[r] || r; return RAR[r] ? r : 'commune' };
 const hue = s => { let n = 0; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) % 360; return n };
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-let CARDS = [], state = { packs: 0, col: {} }, busy = false, filter = 'all';
+let CARDS = [], state = { packs: 0, col: {}, history: [] }, busy = false, filter = 'all';
 const gyro = { on: false, base: null, ev: null, raf: 0 };
 
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.col) state = s } catch (e) { } }
+function load() {
+    try {
+        const s = JSON.parse(localStorage.getItem(KEY));
+        if (s && s.col) state = { packs: 0, col: {}, history: [], ...s };
+        if (!Array.isArray(state.history)) state.history = [];
+    } catch (e) { }
+}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { } }
 function stats() {
     const own = CARDS.filter(c => state.col[c.id]).length;
@@ -235,7 +241,8 @@ async function openPack(p) {
     try {
         await packs.get(p.id).tear();
         const row = $('#row'); row.innerHTML = '';
-        drawPack(p, pool).forEach((c, i) => {
+        const drawnCards = drawPack(p, pool);
+        drawnCards.forEach((c, i) => {
             const isNew = !state.col[c.id];
             state.col[c.id] = (state.col[c.id] || 0) + 1;
             const el = cardEl(c, true);
@@ -245,6 +252,15 @@ async function openPack(p) {
             row.append(el);
         });
         row.scrollLeft = 0;
+        state.history.unshift({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            date: new Date().toISOString(),
+            packId: p.id,
+            packName: p.title,
+            packDescription: p.sub,
+            packCategories: [...(p.categories || [])],
+            cards: drawnCards.map(c => ({ ...c }))
+        });
         state.packs++; save(); stats();
         $('#packStage').hidden = true; $('#reveal').hidden = false;
     } catch (e) {          // en cas d'erreur, on remet le paquet pour pouvoir réessayer
@@ -284,6 +300,86 @@ function zoom(c) {
     x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Fermer');
     x.onclick = () => { m.hidden = true };
     m.replaceChildren(el, x); m.hidden = false;
+}
+
+/* ---------- historique des tirages ---------- */
+function renderHistory() {
+    const list = $('#historyList');
+    list.replaceChildren();
+    if (!state.history.length) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.innerHTML = '<i class="fa-regular fa-folder-open" aria-hidden="true"></i><h3>Aucun tirage pour le moment</h3><p>Ouvrez un booster pour retrouver ici les cartes de votre tirage.</p>';
+        list.append(empty);
+        return;
+    }
+
+    state.history.forEach(entry => {
+        const details = document.createElement('details');
+        details.className = 'history-entry';
+
+        const summary = document.createElement('summary');
+        summary.className = 'history-summary';
+        const main = document.createElement('span');
+        main.className = 'history-summary-main';
+        main.innerHTML = '<span class="history-pack-icon" aria-hidden="true"><i class="fa-solid fa-box-open"></i></span>';
+
+        const pack = document.createElement('span');
+        pack.className = 'history-pack';
+        const title = document.createElement('strong');
+        title.textContent = entry.packName || entry.packId || 'Booster';
+        const packId = document.createElement('span');
+        packId.className = 'history-pack-id badge rounded-pill';
+        packId.textContent = entry.packId || 'Booster';
+        const count = document.createElement('span');
+        count.className = 'history-card-count';
+        const cardCount = Array.isArray(entry.cards) ? entry.cards.length : 0;
+        count.textContent = `${cardCount} carte${cardCount > 1 ? 's' : ''}`;
+        pack.append(title, packId, count);
+        main.append(pack);
+
+        const date = new Date(entry.date);
+        const time = document.createElement('time');
+        time.className = 'history-time';
+        if (!Number.isNaN(date.getTime())) {
+            time.dateTime = date.toISOString();
+            time.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+        } else {
+            time.textContent = 'Date inconnue';
+        }
+        summary.append(main, time);
+
+        const content = document.createElement('div');
+        content.className = 'history-content';
+        const metadata = document.createElement('p');
+        metadata.className = 'history-metadata';
+        const categories = Array.isArray(entry.packCategories) ? entry.packCategories.join(', ') : '';
+        metadata.textContent = `Booster choisi : ${entry.packName || 'Booster'} (${entry.packId || 'identifiant inconnu'})${categories ? ` · ${categories}` : ''}`;
+        content.append(metadata);
+
+        const cards = document.createElement('div');
+        cards.className = 'history-cards';
+        (Array.isArray(entry.cards) ? entry.cards : []).forEach(savedCard => {
+            const card = {
+                ...savedCard,
+                id: String(savedCard.id ?? savedCard.name ?? '?'),
+                name: savedCard.name || '?',
+                category: savedCard.category || 'Divers',
+                rarity: nr(savedCard.rarity),
+                description: savedCard.description || ''
+            };
+            const el = cardEl(card, false);
+            el.setAttribute('role', 'button');
+            el.setAttribute('aria-label', `Consulter la carte ${card.name}`);
+            el.tabIndex = 0;
+            el.onclick = () => zoom(card);
+            el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(card) } };
+            cards.append(el);
+        });
+        content.append(cards);
+        details.append(summary, content);
+        list.append(details);
+    });
 }
 
 /* ---------- gyroscope (téléphone) ---------- */
@@ -342,9 +438,10 @@ function setupGyro() {
 }
 
 function tab(t) {
-    $('#tPacks').hidden = t !== 'packs'; $('#tCol').hidden = t !== 'col';
+    $('#tPacks').hidden = t !== 'packs'; $('#tCol').hidden = t !== 'col'; $('#tHistoric').hidden = t !== 'historic';
     document.querySelectorAll('nav .btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'col') renderCol();
+    if (t === 'historic') renderHistory();
 }
 
 /* ---------- chargement des cartes (un JSON par catégorie, listés dans cartes/index.json) ---------- */
@@ -373,7 +470,7 @@ async function init() {
 
 $('#next').onclick = nextPack;
 $('#all').onclick = revealAll;
-$('#reset').onclick = () => { if (confirm('Effacer toute la collection ?')) { state = { packs: 0, col: {} }; save(); stats(); renderCol() } };
+$('#reset').onclick = () => { if (confirm('Effacer toute la collection ?')) { state = { ...state, packs: 0, col: {}, history: state.history || [] }; save(); stats(); renderCol() } };
 $('#chips').onclick = e => { const f = e.target.dataset.f; if (f) { filter = f; renderCol() } };
 document.querySelector('nav').onclick = e => { if (e.target.dataset.t) tab(e.target.dataset.t) };
 $('#modal').onclick = e => { if (e.target.id === 'modal') e.currentTarget.hidden = true };
