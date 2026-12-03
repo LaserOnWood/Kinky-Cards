@@ -3,10 +3,6 @@
   --fg: #eef0ff;
   --mut: #9aa0c8;
   --ac: #f5b942;
-  /* largeur du booster central : limitée par la largeur ET la hauteur de l'écran */
-  --pw: clamp(150px, min(64vw, 46vh), 280px);
-  /* écart entre le centre du booster central et celui de ses voisins */
-  --step: calc(var(--pw) * 0.92);
   /* largeur d'une carte révélée sur téléphone */
   --cw: min(76vw, 300px, 46vh);
   color-scheme: dark;
@@ -23,6 +19,8 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: clip;
+  display: flex;
+  flex-direction: column;
   color: var(--fg);
   font:
     16px/1.4 "Trebuchet MS",
@@ -86,6 +84,8 @@ nav {
   }
 }
 main {
+  flex: 1;
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   padding: 24px 16px calc(60px + env(safe-area-inset-bottom));
@@ -122,9 +122,18 @@ main {
 
 /* ---------- carrousel de boosters ---------- */
 .carousel {
+  /* largeur d'un booster : limitée par la hauteur disponible (le booster est 56/100), par la largeur et par 560px.
+     --car-w et --car-h (taille du carrousel en pixels) sont renseignées par main.js */
+  --pw: min(var(--car-w, 100vw), calc((var(--car-h, 70vh) - 16px) * 0.56), 560px);
+  /* écart entre le centre du booster central et celui de ses voisins : sur téléphone, ils dépassent sur les côtés */
+  --step: min(
+    calc(var(--pw) * 0.85),
+    calc(var(--car-w, 100vw) * 0.5 - var(--pw) * 0.26)
+  );
   position: relative;
-  width: 100vw;
-  height: calc(var(--pw) * 1.583 + 28px);
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 320px;
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
@@ -136,18 +145,21 @@ main {
 }
 .pack3d {
   position: absolute;
-  top: 14px;
+  top: 50%;
   left: 50%;
   width: var(--pw);
   margin-left: calc(var(--pw) / -2);
-  aspect-ratio: 240 / 380;
+  aspect-ratio: 56 / 100;
   cursor: pointer;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   /* --o : position par rapport au booster central (-1, 0, 1...), --dx : décalage pendant le balayage */
-  transform: translateX(calc(var(--o, 0) * var(--step) + var(--dx, 0px)))
+  transform: translate(
+      calc(var(--o, 0) * var(--step) + var(--dx, 0px)),
+      -50%
+    )
     scale(var(--s, 1));
   transition:
     transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -240,10 +252,10 @@ main {
   outline-offset: 3px;
 }
 .car-btn.prev {
-  left: max(10px, calc(50% - var(--pw) * 0.5 - 64px));
+  left: 12px;
 }
 .car-btn.next {
-  right: max(10px, calc(50% - var(--pw) * 0.5 - 64px));
+  right: 12px;
 }
 .carousel.single .car-btn {
   display: none;
@@ -271,7 +283,6 @@ main {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: -10px;
 }
 .dot {
   width: 30px;
@@ -301,6 +312,35 @@ main {
 .dot:focus-visible {
   outline: 3px solid #fff;
   border-radius: 8px;
+}
+
+/* ---------- écran des boosters : le carrousel occupe tout l'écran ----------
+   de haut en bas : en-tête | nom + composition | carrousel | points + consigne */
+main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  padding: 0;
+}
+#tPacks:not([hidden]):has(> #packStage:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+#packStage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  gap: 4px;
+  padding: 10px 0 max(12px, env(safe-area-inset-bottom));
+}
+#packStage .pack-label,
+#packStage p {
+  padding: 0 16px;
+}
+#packStage p {
+  font-size: 13px;
 }
 
 @keyframes deal {

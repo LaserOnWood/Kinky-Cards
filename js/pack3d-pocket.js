@@ -241,13 +241,15 @@ function puff(x, cw, ch, R) {
 }
 
 const CW = 512, CH = Math.round(CW * H / W);
+const TEX = typeof devicePixelRatio === 'number' && devicePixelRatio >= 1.5 ? 1.5 : 1;   // netteté des textures (écrans haute densité)
 const RAD = CW * 0.065;                           // rayon des coins arrondis
 
 /* Dessine une face du paquet dans un canvas (face avant ou dos) */
 function paintFace(cv, o, back) {
     const cw = CW, ch = CH, x = cv.getContext('2d');
     const { title, sub, colors, code, img, icons = [] } = o;
-    x.clearRect(0, 0, cw, ch);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+    x.setTransform(cv.width / cw, 0, 0, cv.height / ch, 0, 0);       // on dessine toujours en 512 px de large
     x.save();
     rr(x, 0, 0, cw, ch, RAD); x.clip();                       // coins arrondis (le reste reste transparent)
 
@@ -394,7 +396,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
     scene3.environmentIntensity = 0.9;
 
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    camera.position.set(0, 0, 9.5);
+    camera.position.set(0, 0, 7.4);                     // caméra proche : le paquet remplit presque toute sa zone
 
     const key = new THREE.PointLight(0xffffff, 40, 20);
     key.position.set(2, 2, 5);
@@ -405,7 +407,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
     // textures : face avant, dos et relief sont dessinés dans des canvas qu'on peut redessiner (image chargée en retard)
     const opts = { title, sub, colors, code, img: null, icons: [] };
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-    const cvFront = mk(CW, CH), cvBack = mk(CW, CH), cvBump = mk(256, Math.round(256 * H / W));
+    const cvFront = mk(Math.round(CW * TEX), Math.round(CH * TEX)), cvBack = mk(Math.round(CW * TEX), Math.round(CH * TEX)), cvBump = mk(256, Math.round(256 * H / W));
     const front = new THREE.CanvasTexture(cvFront), back = new THREE.CanvasTexture(cvBack), relief = new THREE.CanvasTexture(cvBump);
     for (const t of [front, back]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
     const clones = [];
@@ -552,8 +554,8 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
                 burst.intensity = 30 + 160 * k;
             } else {
                 const k = ease((e - SHAKE - RIP) / OUT);
-                root.position.z = 2.2 * k;
-                root.scale.setScalar(1 + 0.25 * k);
+                root.position.z = 1.2 * k;
+                root.scale.setScalar(1 + 0.12 * k);
                 stripPivot.rotation.z = 0.75 + 0.7 * k;
                 stripPivot.position.set(-W / 2 + 0.5 + 1.2 * k, H / 2 - STRIP + 0.25 + 1.8 * k, 0.5 + 0.8 * k);
                 setOpacity(1 - k);

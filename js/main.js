@@ -215,6 +215,12 @@ function setupPacks() {
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
+    // le carrousel occupe tout l'espace disponible : on donne sa taille au CSS pour dimensionner les boosters
+    new ResizeObserver(([e]) => {
+        carousel.style.setProperty('--car-w', e.contentRect.width + 'px');
+        carousel.style.setProperty('--car-h', e.contentRect.height + 'px');
+    }).observe(carousel);
+
     layout();
 }
 
