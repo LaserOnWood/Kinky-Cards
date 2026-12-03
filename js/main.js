@@ -22,13 +22,13 @@ const FALLBACK = [
                   (une seule catégorie) ou les icônes de toutes les catégories du booster.
    - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
-    { id: 'fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
-    { id: 'packAccessoire', n: 1, title: 'Accessoire', sub: '1 cartes', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
-    { id: 'packBonusMalus', n: 1, title: 'Bonus Malus', sub: '1 cartes', categories: ['Bonus Malus'], colors: ['#b91c1c', '#f97316', '#fde047'] },
-    { id: 'packCoups', n: 1, title: 'Coups', sub: '1 cartes', categories: ['Coups'], colors: ['#14532d', '#16a34a', '#bef264'] },
-    { id: 'packMobilier', n: 1, title: 'Mobilier', sub: '1 cartes', categories: ['Mobilier'], colors: ['#1528', '#1528', '#1528'] },
-    { id: 'packZoneDuCorps', n: 1, title: 'Zone Corporelle', sub: '1 cartes', categories: ['Zone du corps'], colors: ['#491f07', '#ff8b07', '#65f088'] },
-    { id: 'pack5', n: 5, title: 'Booster', sub: '5 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
+    { id: 'Fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
+    { id: 'Accessoire', n: 1, title: 'Accessoire', sub: '1 cartes', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
+    { id: 'BonusMalus', n: 1, title: 'Bonus Malus', sub: '1 cartes', categories: ['Bonus Malus'], colors: ['#b91c1c', '#f97316', '#fde047'] },
+    { id: 'Coups', n: 1, title: 'Coups', sub: '1 cartes', categories: ['Coups'], colors: ['#14532d', '#16a34a', '#bef264'] },
+    { id: 'Mobilier', n: 1, title: 'Mobilier', sub: '1 cartes', categories: ['Mobilier'], colors: ['#1528', '#1528', '#1528'] },
+    { id: 'ZoneDuCorps', n: 1, title: 'Zone Corporelle', sub: '1 cartes', categories: ['Zone du corps'], colors: ['#491f07', '#ff8b07', '#65f088'] },
+    { id: 'Fakir+Mobilier', n: 5, title: 'Booster', sub: '5 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
 ];
 
 const $ = s => document.querySelector(s);
@@ -384,4 +384,13 @@ document.onkeydown = e => {
 };
 setupPacks();
 setupGyro();
+
+/*--- Icônes de navigation ---*/
+const NAV_ICONS = { packs: ['playing-cards-fan', 'Paquets'], col: ['scan-eye', 'Collection'], historic: ['file-clock', 'Historique'] };
+for (const [t, [icon, label]] of Object.entries(NAV_ICONS)) {
+    const b = document.querySelector(`nav [data-t="${t}"]`);
+    b.innerHTML = iconSvg(icon, { cls: 'ic' });
+    b.setAttribute('aria-label', label);
+    b.title = label;
+}
 init();
