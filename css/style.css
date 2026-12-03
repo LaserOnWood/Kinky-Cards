@@ -379,10 +379,10 @@ main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
   transform-style: preserve-3d;
   transition: transform 0.7s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
-.card:not(.up) .flip {
+.card:not(.up) > .tilt > .flip {
   transform: rotateY(180deg);
 }
-.card:not(.up) .tilt {
+.card:not(.up) > .tilt {
   transform: none;
 }
 .face {
@@ -539,7 +539,7 @@ main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
 .hot .foil {
   opacity: 0.8;
 }
-.card:not(.up) .foil {
+.card:not(.up) > .tilt > .flip .foil {
   display: none;
 }
 .r-rare .front {
@@ -595,6 +595,12 @@ main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
   gap: 20px;
   justify-content: center;
 }
+.row {
+  /* Neutralise les gouttières négatives de Bootstrap pour la rangée de cartes existante. */
+  --bs-gutter-x: 0;
+  margin-right: 0;
+  margin-left: 0;
+}
 .grid .card {
   --w: 150px;
 }
@@ -607,6 +613,161 @@ main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
   gap: 8px;
   justify-content: center;
   margin: 8px 0 22px;
+}
+.history-page {
+  max-width: 920px;
+  margin: 0 auto;
+}
+.history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 6px 0 24px;
+}
+.history-heading h2 {
+  margin: 0;
+  font: 800 clamp(24px, 4vw, 34px) Georgia, serif;
+}
+.history-heading p {
+  color: var(--mut);
+  margin: 8px 0 0;
+}
+.history-heading-icon,
+.history-pack-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--ac);
+  background: #f5b9421a;
+  border: 1px solid #f5b94244;
+}
+.history-heading-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  font-size: 23px;
+}
+.history-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.history-entry,
+.history-empty {
+  width: 100%;
+  color: var(--fg);
+  background: #ffffff0d;
+  border: 1px solid #ffffff20 !important;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px #0002;
+  overflow: hidden;
+}
+.history-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 82px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+.history-summary::-webkit-details-marker {
+  display: none;
+}
+.history-summary::after {
+  content: "⌄";
+  flex: none;
+  color: var(--ac);
+  font-size: 24px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.history-entry[open] .history-summary::after {
+  transform: rotate(180deg);
+}
+.history-summary-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.history-pack-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+.history-pack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  min-width: 0;
+}
+.history-pack strong {
+  font: 700 17px Georgia, serif;
+}
+.history-pack-id {
+  color: #fce6ae;
+  background: #f5b94226;
+  border: 1px solid #f5b94244;
+  font-size: 11px;
+  font-weight: 600;
+}
+.history-card-count,
+.history-time {
+  color: var(--mut);
+  font-size: 13px;
+}
+.history-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.history-content {
+  padding: 0 18px 20px;
+  border-top: 1px solid #ffffff1a;
+}
+.history-metadata {
+  margin: 14px 0 18px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.history-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr));
+  align-items: start;
+  justify-items: center;
+  gap: 22px 14px;
+}
+.history-cards .card {
+  --w: clamp(130px, 35vw, 170px);
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  cursor: zoom-in;
+}
+.history-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+}
+.history-empty > i {
+  color: var(--ac);
+  font-size: 30px;
+  margin-bottom: 6px;
+}
+.history-empty h3 {
+  margin: 0;
+  font: 700 20px Georgia, serif;
+}
+.history-empty p {
+  max-width: 30em;
+  margin: 0;
+  color: var(--mut);
 }
 .modal {
   position: fixed;
@@ -691,6 +852,28 @@ main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
   }
   .grid .card {
     --w: clamp(140px, 44vw, 170px);
+  }
+  .history-heading {
+    margin-bottom: 18px;
+  }
+  .history-summary {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .history-summary::after {
+    margin-left: auto;
+  }
+  .history-time {
+    order: 2;
+    margin-left: 54px;
+  }
+  .history-content {
+    padding: 0 12px 16px;
+  }
+  .history-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+    gap: 18px 10px;
   }
 }
 
