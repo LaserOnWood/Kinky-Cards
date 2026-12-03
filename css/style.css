@@ -357,6 +357,9 @@ main:has(> #tPacks:not([hidden]) > #packStage:not([hidden])) {
   width: var(--w);
   aspect-ratio: 5/7;
   font-size: calc(var(--w) / 20);
+  color: var(--fg);
+  background: transparent;
+  border: 0;
   perspective: 900px;
   position: relative;
   cursor: pointer;
