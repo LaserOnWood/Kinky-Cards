@@ -123,6 +123,42 @@ const packEls = [];
 let cur = 0;               // index du booster central
 const drag = { id: null, x0: 0, dx: 0, moved: false };
 
+/* ---------- gestes : maintenir pour ouvrir, double toucher pour retourner ---------- */
+const HOLD_MS = 2000;         // durée de l'appui nécessaire pour ouvrir un booster
+const DOUBLE_TAP_MS = 320;    // délai maximal entre deux toucher pour retourner le booster
+let hold = null;              // appui en cours : { el, p, t0, raf }
+let lastTap = { el: null, t: 0 };
+
+function startHold(el, p) {
+    if (busy || hold) return;
+    hold = { el, p, t0: performance.now(), raf: 0 };
+    el.classList.add('holding');
+    const tick = () => {
+        if (!hold) return;
+        if (drag.moved) return cancelHold();                  // le doigt a bougé : c'est un balayage
+        const k = Math.min(1, (performance.now() - hold.t0) / HOLD_MS);
+        el.style.setProperty('--k', k);                       // anneau de progression
+        packs.get(p.id).charge(k);                            // le paquet tremble de plus en plus fort
+        if (k >= 1) return finishHold();
+        hold.raf = requestAnimationFrame(tick);
+    };
+    hold.raf = requestAnimationFrame(tick);
+}
+function cancelHold() {
+    if (!hold) return;
+    cancelAnimationFrame(hold.raf);
+    const { el, p } = hold;
+    hold = null;
+    el.classList.remove('holding');
+    el.style.setProperty('--k', 0);
+    packs.get(p.id).charge(0);
+}
+function finishHold() {
+    const { p } = hold;
+    cancelHold();
+    openPack(p);              // s'il était retourné, le paquet se remet d'abord à l'endroit
+}
+
 /* position du booster i par rapport au central, en tenant compte de la boucle */
 function offsetOf(i) {
     const n = PACKS.length;
@@ -139,6 +175,7 @@ function layout() {
         el.tabIndex = a === 0 ? 0 : -1;
         el.setAttribute('aria-hidden', a > 1 ? 'true' : 'false');
         packs.get(PACKS[i].id).setActive(a <= 1);       // seuls le central et ses voisins sont dessinés
+        if (a !== 0) packs.get(PACKS[i].id).setFlipped(false);   // un booster retourné se remet à l'endroit en quittant le centre
     });
     const p = PACKS[cur];
     $('#packLabel').innerHTML =
@@ -163,7 +200,7 @@ function setupPacks() {
         el.className = 'pack3d';
         el.id = p.id;
         el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', `Ouvrir le booster ${p.title}`);
+        el.setAttribute('aria-label', `Booster ${p.title} : maintenir pour ouvrir, double-toucher pour retourner`);
         carousel.append(el);
 
         let api;
@@ -173,19 +210,38 @@ function setupPacks() {
             el.classList.add('flat');
             el.innerHTML = `<b>${esc(p.title)}</b><small>${esc(p.sub)}</small>`;
             el.style.background = `linear-gradient(160deg, ${p.colors.join(',')})`;
-            api = { tear: () => new Promise(r => setTimeout(r, 500)), reset() { }, setActive() { } };
+            api = { tear: () => new Promise(r => setTimeout(r, 500)), reset() { }, setActive() { }, charge() { }, nudge() { }, flip() { }, setFlipped() { } };
         }
         packs.set(p.id, api);
         packEls.push(el);
 
-        // le booster central s'ouvre ; un voisin vient d'abord au centre
+        // booster central : on le maintient pour l'ouvrir, on le double-touche pour le retourner ; un voisin vient d'abord au centre
+        el.insertAdjacentHTML('beforeend', '<i class="hold"></i>');
+        el.addEventListener('contextmenu', e => e.preventDefault());
+        el.addEventListener('pointerdown', e => {
+            if (i !== cur || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            startHold(el, p);
+        });
+        el.addEventListener('pointerleave', cancelHold);
         el.addEventListener('click', () => {
-            if (drag.moved) return;               // c'était un balayage, pas un toucher
-            i === cur ? openPack(p) : goTo(i);
+            if (drag.moved || busy) return;       // balayage, ou ouverture déjà en cours
+            if (i !== cur) return goTo(i);
+            const now = performance.now();
+            if (lastTap.el === el && now - lastTap.t < DOUBLE_TAP_MS) {
+                lastTap = { el: null, t: 0 };
+                packs.get(p.id).flip();           // double toucher : on retourne le booster
+            } else {
+                lastTap = { el, t: now };
+                packs.get(p.id).nudge();          // simple toucher : petit sursaut, il faut maintenir pour ouvrir
+            }
         });
         el.addEventListener('keydown', e => {
-            if ((e.key === 'Enter' || e.key === ' ') && i === cur) { e.preventDefault(); openPack(p) }
+            if (i !== cur) return;
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) startHold(el, p); }
+            else if (e.key === 'f' || e.key === 'F') packs.get(p.id).flip();
         });
+        el.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') cancelHold(); });
+        el.addEventListener('blur', cancelHold);
 
         const d = document.createElement('button');
         d.className = 'dot';
@@ -220,6 +276,8 @@ function setupPacks() {
     };
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointerup', cancelHold);
+    window.addEventListener('pointercancel', cancelHold);
 
     // le carrousel occupe tout l'espace disponible : on donne sa taille au CSS pour dimensionner les boosters
     new ResizeObserver(([e]) => {

@@ -477,6 +477,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
     sparks.frustumCulled = false;
     scene3.add(sparks);
     let sparked = false, lastT = 0;
+    let flipAngle = 0, flipTarget = 0, chargeK = 0, nudgeT = -10;   // retournement, appui en cours, sursaut
     function spawnSparks() {
         for (let i = 0; i < SPARKS; i++) {
             sparkPos.set([(Math.random() - 0.5) * W, H / 2 - STRIP, 0.3], i * 3);
@@ -527,14 +528,20 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
         cur.x += (aim.x - cur.x) * 0.1;
         cur.y += (aim.y - cur.y) * 0.1;
 
-        if (!anim) {
+        if (!anim || t < anim.t0) {
             const idle = REDUCED ? 0 : 1;
-            root.position.set(0, Math.sin(t * 1.4) * 0.09 * idle, 0);
+            flipAngle += (flipTarget - flipAngle) * (1 - Math.exp(-dt * 9));
+            const hop = Math.sin(Math.min(1, Math.abs(flipAngle) / Math.PI) * Math.PI) * 0.35 * idle;   // se soulève pendant le demi-tour
+            const k2 = chargeK * chargeK * idle;                                                         // tremblement croissant pendant l'appui
+            const pulse = Math.sin(Math.min(1, (t - nudgeT) / 0.3) * Math.PI) * 0.04 * idle;             // sursaut au toucher
+            root.position.set(Math.sin(t * 60) * 0.035 * k2, Math.sin(t * 1.4) * 0.09 * idle, hop);
             root.rotation.set(
                 cur.y * 0.45 + Math.sin(t * 0.9) * 0.04 * idle,
-                cur.x * 0.7 + Math.sin(t * 0.7) * 0.25 * idle,
-                Math.sin(t * 1.1) * 0.02 * idle
+                flipAngle + cur.x * 0.7 + Math.sin(t * 0.7) * 0.25 * idle,
+                Math.sin(t * 1.1) * 0.02 * idle + Math.sin(t * 45) * 0.05 * k2
             );
+            root.scale.setScalar(1 + 0.05 * chargeK * idle + pulse);
+            burst.intensity = 28 * chargeK * idle;
             key.position.set(cur.x * 4 + (hover ? 0 : Math.sin(t) * 2.5), -cur.y * 4 + 1.5, 4.5);
         } else {
             const e = t - anim.t0;
@@ -584,15 +591,21 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
 
     return {
         setActive(v) { active = v; },
+        charge(k) { chargeK = k; },                                   // progression de l'appui (0 à 1)
+        nudge() { nudgeT = performance.now() / 1000; },               // petit sursaut
+        flip() { flipTarget = flipTarget ? 0 : Math.PI; return !!flipTarget; },
+        setFlipped(v) { flipTarget = v ? Math.PI : 0; },
         tear() {
             return new Promise((res) => {
                 if (REDUCED) { setOpacity(0); res(); return; }
                 resolveTear = res;
-                anim = { t0: performance.now() / 1000 };
+                flipTarget = 0;                                           // un booster retourné se remet d'abord à l'endroit
+                anim = { t0: performance.now() / 1000 + (flipAngle > 0.2 ? 0.45 : 0) };
             });
         },
         reset() {
             anim = null; resolveTear = null;
+            flipAngle = flipTarget = 0; chargeK = 0; nudgeT = -10;
             setOpacity(1);
             root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
             stripPivot.rotation.set(0, 0, 0);
