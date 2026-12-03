@@ -26,9 +26,9 @@ const PACKS = [
     { id: 'Accessoire', n: 1, title: 'Accessoire', sub: '1 cartes', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
     { id: 'BonusMalus', n: 1, title: 'Bonus Malus', sub: '1 cartes', categories: ['Bonus Malus'], colors: ['#b91c1c', '#f97316', '#fde047'] },
     { id: 'Coups', n: 1, title: 'Coups', sub: '1 cartes', categories: ['Coups'], colors: ['#14532d', '#16a34a', '#bef264'] },
-    { id: 'Mobilier', n: 1, title: 'Mobilier', sub: '1 cartes', categories: ['Mobilier'], colors: ['#1528', '#1528', '#1528'] },
+    { id: 'Mobilier', n: 1, title: 'Mobilier', sub: '1 cartes', code: 'K2', categories: ['Mobilier'], colors: ['#1528', '#1528', '#1528'] },
     { id: 'ZoneDuCorps', n: 1, title: 'Zone Corporelle', sub: '1 cartes', categories: ['Zone du corps'], colors: ['#491f07', '#ff8b07', '#65f088'] },
-    { id: 'Fakir+Mobilier', n: 5, title: 'Booster', sub: '5 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
+    { id: 'Fakir+Mobilier', n: 5, title: 'Booster', sub: '5 cartes · illimité', code: 'K2', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
 ];
 
 const $ = s => document.querySelector(s);
