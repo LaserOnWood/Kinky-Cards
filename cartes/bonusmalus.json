@@ -76,20 +76,26 @@
     },
     {
       "id": "relanceBonusMalus",
-      "name": "Relance Légendaire",
-      "description": "Relance la Caisse Légendaire",
+      "name": "Ouvre BonusMalus",
+      "description": "Ouvre le booster Bonus Malus",
       "rarity": "commune"
     },
     {
       "id": "relanceNombre",
-      "name": "Relance Sentence",
-      "description": "Ouvre une nouvelle fois la Caisse de la Sentence",
+      "name": "Ouvre Nombre",
+      "description": "Ouvre le booster Nombre",
       "rarity": "commune"
     },
     {
       "id": "relanceAccessoire",
-      "name": "Relance Mystère",
-      "description": "Relance la Caisse Mystère",
+      "name": "Ouvre Accessoire",
+      "description": "Ouvre le booster Accessoire",
+      "rarity": "commune"
+    },
+    {
+      "id": "relanceMobilier",
+      "name": "Ouvre Mobilier",
+      "description": "Ouvre le booster Mobilier",
       "rarity": "commune"
     },
     {
