@@ -20,6 +20,8 @@ const FALLBACK = [
                   Sans "categories", le tirage se fait dans toutes les cartes.
    - icon       : (option) nom d'une icône de js/icons.js, ou liste de noms. Par défaut : l'icône de la catégorie
                   (une seule catégorie) ou les icônes de toutes les catégories du booster.
+   - description: (option) petite phrase affichée au dos du booster
+   - secrets    : (option) liste de messages affichés codés au dos : le suivant apparaît à chaque retournement
    - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
     { id: 'Fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
@@ -51,6 +53,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch
 function stats() {
     const own = CARDS.filter(c => state.col[c.id]).length;
     $('#stats').textContent = `${state.packs} paquet${state.packs > 1 ? 's' : ''} ouvert${state.packs > 1 ? 's' : ''} · ${own}/${CARDS.length} cartes`;
+    refreshBacks();
 }
 
 function cardEl(c, faceDown) {
@@ -122,6 +125,44 @@ const packs = new Map();   // id -> { tear, reset, setActive }
 const packEls = [];
 let cur = 0;               // index du booster central
 const drag = { id: null, x0: 0, dx: 0, moved: false };
+
+/* ---------- dos des boosters : progression, rareté, message codé, série, mentions ---------- */
+const RATE_COL = { commune: '#9aa7c7', rare: '#38bdf8', epique: '#c084fc', legendaire: '#fbbf24' };
+const DEFAULT_SECRETS = ['Devine le code', 'Le dos cache un indice', 'Retourne-moi encore', 'Tout vient à point à qui sait ouvrir'];
+// décalage de lettres (type César) : chaque booster a le sien
+const caesar = (t, k) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[A-Z]/g, c => String.fromCharCode((c.charCodeAt(0) - 65 + k) % 26 + 65));
+
+function backInfo(p) {
+    const cats = p.categories || [];
+    const rows = cats.map(name => {
+        const l = poolFor([name]);
+        return { name, n: l.length, own: l.filter(c => state.col[c.id]).length, col: `hsl(${hue(name)} 70% 65%)` };
+    });
+    const present = Object.keys(RAR).filter(r => poolFor(cats).some(c => c.rarity === r));
+    const tot = present.reduce((a, r) => a + RAR[r].w, 0) || 1;
+    const rates = present.map(r => ({ s: RAR[r].s, p: Math.round(RAR[r].w * 100 / tot), col: RATE_COL[r] }));
+    if (rates.length) rates.reduce((a, b) => (b.p > a.p ? b : a)).p += 100 - rates.reduce((a, r) => a + r.p, 0);   // total = 100 %
+    const secrets = p.secrets?.length ? p.secrets : DEFAULT_SECRETS;
+    const seen = state.flips?.[p.id] || 0, last = state.last?.[p.id];
+    return {
+        lore: p.description || `${p.n} cartes tirées au sort parmi : ${cats.join(', ').toLowerCase()}.`,
+        rows, rates,
+        owned: rows.reduce((a, r) => a + r.own, 0), total: rows.reduce((a, r) => a + r.n, 0),
+        holdSec: HOLD_MS / 1000,
+        secret: caesar(secrets[Math.max(0, seen - 1) % secrets.length], 1 + hue(p.id) % 25),
+        serial: `PAQUET N° ${state.packs + 1}  ·  dernière ouverture : ${last ? new Date(last).toLocaleDateString('fr-FR') : 'jamais'}`,
+        lot: `${p.code ?? 'K1'}-${1000 + (hue(p.id + p.title) * 13) % 9000}`,
+        cards: p.n
+    };
+}
+function refreshBack(p) { packs.get(p.id)?.setBack?.(backInfo(p)); }
+function refreshBacks() { if (CARDS.length) PACKS.forEach(refreshBack); }
+function flipPack(p) {                       // retourne le booster ; chaque retournement vers le dos affiche le message suivant
+    if (!packs.get(p.id).flip()) return;
+    (state.flips ||= {})[p.id] = (state.flips[p.id] || 0) + 1;
+    save(); refreshBack(p);
+}
 
 /* ---------- gestes : maintenir pour ouvrir, double toucher pour retourner ---------- */
 const HOLD_MS = 2000;         // durée de l'appui nécessaire pour ouvrir un booster
@@ -229,7 +270,7 @@ function setupPacks() {
             const now = performance.now();
             if (lastTap.el === el && now - lastTap.t < DOUBLE_TAP_MS) {
                 lastTap = { el: null, t: 0 };
-                packs.get(p.id).flip();           // double toucher : on retourne le booster
+                flipPack(p);                      // double toucher : on retourne le booster
             } else {
                 lastTap = { el, t: now };
                 packs.get(p.id).nudge();          // simple toucher : petit sursaut, il faut maintenir pour ouvrir
@@ -238,7 +279,7 @@ function setupPacks() {
         el.addEventListener('keydown', e => {
             if (i !== cur) return;
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) startHold(el, p); }
-            else if (e.key === 'f' || e.key === 'F') packs.get(p.id).flip();
+            else if (e.key === 'f' || e.key === 'F') flipPack(p);
         });
         el.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') cancelHold(); });
         el.addEventListener('blur', cancelHold);
@@ -319,7 +360,7 @@ async function openPack(p) {
             packCategories: [...(p.categories || [])],
             cards: drawnCards.map(c => ({ ...c }))
         });
-        state.packs++; save(); stats();
+        (state.last ||= {})[p.id] = Date.now(); state.packs++; save(); stats();
         $('#packStage').hidden = true; $('#reveal').hidden = false;
     } catch (e) {          // en cas d'erreur, on remet le paquet pour pouvoir réessayer
         console.error(e);
@@ -538,6 +579,7 @@ document.onkeydown = e => {
         go(e.key === 'ArrowLeft' ? -1 : 1);
 };
 setupPacks();
+refreshBacks();
 setupGyro();
 
 /*--- Icônes de navigation ---*/

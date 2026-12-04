@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { packIcons, loadIcon } from './icons.js';
+import { packIcons, loadIcon, categoryIcon } from './icons.js';
 
 /* Dimensions du paquet (unités three.js) : proportions d'un booster de TCG, nettement plus haut que large */
 const W = 2.0, H = 3.7, D = 0.42;
@@ -244,6 +244,83 @@ const CW = 512, CH = Math.round(CW * H / W);
 const TEX = typeof devicePixelRatio === 'number' && devicePixelRatio >= 1.5 ? 1.5 : 1;   // netteté des textures (écrans haute densité)
 const RAD = CW * 0.065;                           // rayon des coins arrondis
 
+/* Dos du booster : infos fournies par main.js via setBack() (progression, rareté, message codé, série, mentions) */
+const SANS = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+function drawBackInfo(x, o, artY, footY) {
+    const b = o.back, L = 34, W = 444;
+    x.fillStyle = 'rgba(10,5,30,.5)'; x.fillRect(0, artY, CW, footY - artY);        // assombrit le fond de scène
+    if (!b) return;
+    const txt = (t, px, py, size, color = '#fff', align = 'left', weight = 700, italic = false) => {
+        x.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${SANS}`; x.fillStyle = color;
+        x.textAlign = align; x.textBaseline = 'middle'; x.fillText(t, px, py);
+    };
+    const panel = (py, h) => {
+        rr(x, L, py, W, h, 14); x.fillStyle = 'rgba(12,6,34,.62)'; x.fill();
+        x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.28)'; x.stroke();
+    };
+    // texte d'histoire (2 lignes au plus)
+    x.font = `italic 400 13.5px ${SANS}`;
+    const lore = []; let line = '';
+    for (const w of String(b.lore).split(' ')) {
+        const t = line ? line + ' ' + w : w;
+        if (x.measureText(t).width > W - 10 && line) { lore.push(line); line = w; } else line = t;
+    }
+    lore.push(line);
+    const loreLines = lore.slice(0, 2);
+    const rows = b.rows || [], rates = b.rates || [];
+    const blocks = [loreLines.length * 19 + 4, rows.length ? 54 + rows.length * 36 : 0, rates.length ? 76 : 0, 34, 22, 24, 64].filter(Boolean);
+    const free = footY - artY - 28 - blocks.reduce((a, h) => a + h, 0);
+    const gap = Math.max(8, Math.min(24, free / blocks.length));
+    let y = artY + 16;
+
+    loreLines.forEach((l, i) => txt(l, CW / 2, y + 10 + i * 19, 13.5, '#efe9ff', 'center', 400, true));
+    y += loreLines.length * 19 + 4 + gap;
+
+    if (rows.length) {                                                          // progression par catégorie
+        const h = 54 + rows.length * 36; panel(y, h);
+        txt('TA PROGRESSION', L + 16, y + 20, 13, '#c9bdff', 'left', 800);
+        txt(`${b.owned}/${b.total}`, L + W - 16, y + 20, 24, '#ffd66b', 'right', 800);
+        rows.forEach((r, i) => {
+            const cy = y + 58 + i * 36, im = o.catIcons?.[r.name];
+            x.beginPath(); x.arc(L + 30, cy, 14, 0, Math.PI * 2); x.fillStyle = 'rgba(255,255,255,.14)'; x.fill();
+            x.lineWidth = 2; x.strokeStyle = r.col; x.stroke();
+            if (im) x.drawImage(im, L + 21, cy - 9, 18, 18);
+            txt(r.name, L + 54, cy, 13.5, '#fff', 'left', 700);
+            const bx = L + 168, bw = 190;
+            rr(x, bx, cy - 5, bw, 10, 5); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill();
+            if (r.own) { rr(x, bx, cy - 5, Math.max(10, bw * r.own / r.n), 10, 5); x.fillStyle = r.col; x.fill(); }
+            txt(`${r.own}/${r.n}`, L + W - 16, cy, 13.5, '#fff', 'right', 800);
+        });
+        y += h + gap;
+    }
+    if (rates.length) {                                                         // taux de rareté
+        panel(y, 76);
+        txt('TAUX DE RARETÉ', L + 16, y + 18, 12, '#c9bdff', 'left', 800);
+        let bx = L + 16; const bw = W - 32;
+        rates.forEach((r) => { const w = bw * r.p / 100; rr(x, bx, y + 29, Math.max(w - 2, 4), 11, 3); x.fillStyle = r.col; x.fill(); bx += w; });
+        rates.forEach((r, i) => {
+            const cx = L + 16 + (bw / rates.length) * (i + 0.5);
+            txt(r.s, cx, y + 52, 12, r.col, 'center', 800); txt(r.p + ' %', cx, y + 67, 13, '#fff', 'center', 800);
+        });
+        y += 76 + gap;
+    }
+    rr(x, L + 60, y, W - 120, 34, 17); x.fillStyle = 'rgba(245,185,66,.95)'; x.fill();   // consigne d'ouverture
+    x.lineWidth = 3; x.strokeStyle = 'rgba(42,22,4,.3)'; x.beginPath(); x.arc(L + 86, y + 17, 9, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = '#2a1604'; x.beginPath(); x.arc(L + 86, y + 17, 9, -Math.PI / 2, Math.PI * 0.6); x.stroke();
+    txt(`Maintenez ${b.holdSec} s pour ouvrir`, CW / 2 + 10, y + 17, 14.5, '#2a1604', 'center', 800);
+    y += 34 + gap;
+    txt(b.secret, CW / 2, y + 11, 12, 'rgba(255,255,255,.5)', 'center', 700);       // message codé
+    y += 22 + gap;
+    txt(b.serial, CW / 2, y + 12, 12.5, '#ffffffcc', 'center', 700);                // numéro de série + date
+    y += 24 + gap;
+    rr(x, L, y, 128, 62, 6); x.fillStyle = '#f4f1ff'; x.fill();                    // mentions de fabrication
+    const r = rng(hashStr(b.lot)); x.fillStyle = '#14102c';
+    for (let bx = L + 10; bx < L + 118;) { const w = 1 + Math.floor(r() * 3.5); x.fillRect(bx, y + 8, w, 36); bx += w + 1 + Math.floor(r() * 2.5); }
+    txt(b.lot.replace('-', ' '), L + 64, y + 53, 10.5, '#14102c', 'center', 800);
+    [`LOT ${b.lot}  ·  À conserver au sec`, `Contient ${b.cards} cartes  ·  Ne pas avaler`, 'Tenir hors de portée des enfants', '© Kinky Cards  ·  Fabriqué avec malice']
+        .forEach((t, i) => txt(t, L + 144, y + 10 + i * 15, 11.5, i === 3 ? '#ffffff99' : '#ffffffd0', 'left', 600));
+}
+
 /* Dessine une face du paquet dans un canvas (face avant ou dos) */
 function paintFace(cv, o, back) {
     const cw = CW, ch = CH, x = cv.getContext('2d');
@@ -304,18 +381,7 @@ function paintFace(cv, o, back) {
         x.fillStyle = bg; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.7)'; x.stroke();
         bevelText(x, txt, cx, cy + 1, ts, FONT, '#ffffff', '#ffe7c2', '#4a1a06', ts * 0.3);
     } else {
-        // dos : panneau sombre avec une liste de lignes, comme la liste des cartes du paquet
-        x.fillStyle = 'rgba(10,5,30,.42)'; x.fillRect(0, artY, cw, footY - artY);
-        const px = cw * 0.2, pw = cw * 0.6;
-        rr(x, px, ch * 0.3, pw, ch * 0.42, 18);
-        x.fillStyle = 'rgba(10,5,30,.55)'; x.fill();
-        x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.35)'; x.stroke();
-        for (let i = 0; i < 8; i++) {
-            const y = ch * 0.33 + i * ch * 0.047;
-            star(x, px + 34, y + 8, 11, 'rgba(255,233,168,.9)', 'transparent');
-            x.fillStyle = 'rgba(255,255,255,.45)'; rr(x, px + 62, y + 2, pw - 100 - (i % 3) * 26, 12, 6); x.fill();
-        }
-        bevelText(x, String(title).toUpperCase(), cw / 2, ch * 0.8, Math.min(46, fitSize(x, String(title).toUpperCase(), FONT, cw * 0.8, 46)), FONT, '#fff', '#c9b8ff', '#1d0a4a', 9);
+        drawBackInfo(x, o, artY, footY);
     }
 
     puff(x, cw, ch, RAD);
@@ -405,7 +471,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
     scene3.add(key, burst);
 
     // textures : face avant, dos et relief sont dessinés dans des canvas qu'on peut redessiner (image chargée en retard)
-    const opts = { title, sub, colors, code, img: null, icons: [] };
+    const opts = { title, sub, colors, code, img: null, icons: [], back: null, catIcons: {} };
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const cvFront = mk(Math.round(CW * TEX), Math.round(CH * TEX)), cvBack = mk(Math.round(CW * TEX), Math.round(CH * TEX)), cvBump = mk(256, Math.round(256 * H / W));
     const front = new THREE.CanvasTexture(cvFront), back = new THREE.CanvasTexture(cvBack), relief = new THREE.CanvasTexture(cvBump);
@@ -423,6 +489,11 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
         im.onload = () => { opts.img = im; repaint(); };
         im.src = image;
     }
+    // icônes des catégories pour la progression au dos
+    Promise.all((categories || []).map((n) => loadIcon(categoryIcon(n), '#ffffff', 2.2, 128).then((im) => [n, im]))).then((l) => {
+        opts.catIcons = Object.fromEntries(l.filter(([, im]) => im));
+        repaint();
+    });
     // icônes du paquet (chargées en images, puis la texture est redessinée)
     Promise.all(packIcons({ icon, categories }).map((n) => loadIcon(n, '#fff6d6'))).then((list) => {
         opts.icons = list.filter(Boolean);
@@ -591,6 +662,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
 
     return {
         setActive(v) { active = v; },
+        setBack(info) { opts.back = info; repaint(); },                // infos affichées au dos (voir main.js)
         charge(k) { chargeK = k; },                                   // progression de l'appui (0 à 1)
         nudge() { nudgeT = performance.now() / 1000; },               // petit sursaut
         flip() { flipTarget = flipTarget ? 0 : Math.PI; return !!flipTarget; },
