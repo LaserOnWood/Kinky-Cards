@@ -165,7 +165,7 @@ function flipPack(p) {                       // retourne le booster ; chaque ret
 }
 
 /* ---------- gestes : maintenir pour ouvrir, double toucher pour retourner ---------- */
-const HOLD_MS = 2000;         // durée de l'appui nécessaire pour ouvrir un booster
+const HOLD_MS = 1000;         // durée de l'appui nécessaire pour ouvrir un booster
 const DOUBLE_TAP_MS = 320;    // délai maximal entre deux toucher pour retourner le booster
 let hold = null;              // appui en cours : { el, p, t0, raf }
 let lastTap = { el: null, t: 0 };
