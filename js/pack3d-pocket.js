@@ -337,7 +337,6 @@ function paintFace(cv, o, back) {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     x.setTransform(cv.width / cw, 0, 0, cv.height / ch, 0, 0);       // on dessine toujours en 512 px de large
     x.save();
-    rr(x, 0, 0, cw, ch, RAD); x.clip();                       // coins arrondis (le reste reste transparent)
 
     const headH = ch * HEAD, footY = ch * FOOT, artY = headH + 14;
     scene(x, cw, artY, footY, colors, hashStr(title), img, icons);
@@ -545,7 +544,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
     scene3.add(root);
 
     // étincelles qui jaillissent de la déchirure
-    const SPARKS = 80;
+    const SPARKS = 120;
     const sparkPos = new Float32Array(SPARKS * 3), sparkVel = new Float32Array(SPARKS * 3);
     const sparkGeo = new THREE.BufferGeometry();
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
