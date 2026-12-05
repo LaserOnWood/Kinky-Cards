@@ -65,7 +65,7 @@
       "id": "mainsMenotte",
       "name": "Mains liées",
       "description": "Les mains sont liées",
-
+      "image": "./cartes/bonusmalus/menottes.png",
       "rarity": "commune"
     },
     {
