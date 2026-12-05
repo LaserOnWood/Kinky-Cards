@@ -5,23 +5,56 @@
       "id": "fesses",
       "name": "Fesses",
       "description": "",
+      "image": "./cartes/zonecorps/fesses.png",
       "rarity": "commune"
     },
     {
       "id": "cuisses",
       "name": "Cuisses",
       "description": "",
+      "image": "./cartes/zonecorps/cuisses.png",
       "rarity": "commune"
     },
-    { "id": "dos", "name": "Dos", "description": "", "rarity": "commune" },
-    { "id": "torse", "name": "Torse", "description": "", "rarity": "rare" },
-    { "id": "bras", "name": "Bras", "description": "", "rarity": "rare" },
-    { "id": "pieds", "name": "Pieds", "description": "", "rarity": "epique" },
-    { "id": "mains", "name": "Mains", "description": "", "rarity": "epique" },
+    {
+      "id": "dos",
+      "name": "Dos",
+      "description": "",
+      "image": "./cartes/zonecorps/dos.png",
+      "rarity": "commune"
+    },
+    {
+      "id": "torse",
+      "name": "Torse / Poitrine",
+      "description": "",
+      "image": "./cartes/zonecorps/poitrine.png",
+      "rarity": "rare"
+    },
+    {
+      "id": "bras",
+      "name": "Bras",
+      "description": "",
+      "image": "./cartes/zonecorps/bras.png",
+      "rarity": "rare"
+    },
+    {
+      "id": "pieds",
+      "name": "Pieds",
+      "description": "",
+      "image": "./cartes/zonecorps/pieds.png",
+      "rarity": "epique"
+    },
+    {
+      "id": "mains",
+      "name": "Mains",
+      "description": "",
+      "image": "./cartes/zonecorps/mains.png",
+      "rarity": "epique"
+    },
     {
       "id": "genitales",
       "name": "Génitales",
       "description": "",
+      "image": "./cartes/zonecorps/genitales.png",
       "rarity": "legendaire"
     }
   ]
