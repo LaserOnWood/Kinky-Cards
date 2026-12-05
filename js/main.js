@@ -63,10 +63,19 @@ function cardEl(c, faceDown) {
     el.innerHTML = `<div class="tilt"><div class="flip">
     <div class="face front">
       <div class="top"><span class="cat">${iconSvg(categoryIcon(c.category), { cls: 'ic' })}${esc(c.category)}</span><span>${RAR[c.rarity].s}</span></div>
-      <div class="art">${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc([...String(c.name)][0] || '?')}</b></div>
+      <div class="art">${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ''}<b>${esc([...String(c.name)][0] || '?')}</b></div>
       <h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div class="foil"></div>
     </div>
     <div class="face back"><span class="medal">${iconSvg(categoryIcon(c.category), { cls: 'ic' })}</span></div></div></div>`;
+    const artImage = el.querySelector('.art img');
+    const letterFallback = el.querySelector('.art b');
+    if (artImage) {
+        letterFallback.style.display = 'none';
+        artImage.addEventListener('error', () => {
+            letterFallback.style.display = '';
+            artImage.remove();
+        }, { once: true });
+    }
     const set = (rx, ry, mx, my) => { const s = el.style; s.setProperty('--rx', rx + 'deg'); s.setProperty('--ry', ry + 'deg'); s.setProperty('--mx', mx + '%'); s.setProperty('--my', my + '%') };
     el.addEventListener('pointermove', e => {
         // carte face cachée, ou gyroscope actif (le toucher ne doit pas écraser l'effet) : on ignore
