@@ -9,12 +9,14 @@
     {
       "id": "cane",
       "name": "Cane",
-      "rarity": "commune"
+      "rarity": "commune",
+      "image": "./cartes/accessoires/cane.png"
     },
     {
       "id": "couteau",
       "name": "Couteau",
-      "rarity": "commune"
+      "rarity": "commune",
+      "image": "./cartes/accessoires/couteau.png"
     },
     {
       "id": "martinet",
@@ -44,6 +46,7 @@
     {
       "id": "fouet",
       "name": "Fouet",
+      "image": "./cartes/accessoires/fouet.png",
       "rarity": "rare"
     },
     {
