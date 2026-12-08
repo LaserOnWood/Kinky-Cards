@@ -986,6 +986,7 @@ header h1 {
 #reveal .row.deck {
   display: grid;
   place-items: center;
+  place-content: center;
   flex-wrap: nowrap;
   width: 100%;
   min-height: calc(var(--cw) * 1.4 + 48px);
@@ -996,6 +997,42 @@ header h1 {
 #reveal .row.deck .card {
   grid-area: 1 / 1;
   --w: var(--cw);
+}
+@media (max-width: 700px) {
+  main:has(> #tPacks:not([hidden]) > #reveal:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    padding: 0;
+  }
+  #tPacks:not([hidden]):has(> #reveal:not([hidden])) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #reveal {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    width: 100%;
+    gap: 0;
+    padding: 0;
+  }
+  #reveal .row.deck {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+  }
+  #reveal .row.deck .card {
+    --w: min(76vw, 300px, 40vh);
+  }
+  @supports (height: 100dvh) {
+    #reveal .row.deck .card {
+      --w: min(76vw, 300px, 40dvh);
+    }
+  }
 }
 .card.pending {
   display: none;
