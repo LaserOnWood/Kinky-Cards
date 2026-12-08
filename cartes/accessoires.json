@@ -36,7 +36,8 @@
     {
       "id": "plume",
       "name": "Plume",
-      "rarity": "rare"
+      "rarity": "rare",
+      "image": "./cartes/accessoires/plume.png"
     },
     {
       "id": "pince",
