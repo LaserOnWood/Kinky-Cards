@@ -26,7 +26,7 @@ body {
     16px/1.4 "Trebuchet MS",
     system-ui,
     sans-serif;
-  background: radial-gradient(ellipse at 50% -10%, #754216, var(--bg) 62%) fixed;
+  background: radial-gradient(ellipse at 50% -10%, var(--bg-top, #754216), var(--bg) 62%) fixed;
 }
 header {
   display: flex;
@@ -1028,5 +1028,47 @@ header h1 {
   }
   .card.leave {
     opacity: 0;
+  }
+}
+
+/* ---------- skins saisonniers (voir js/skins.js) ---------- */
+#skinSel {
+  padding: 8px 12px;
+  max-width: 100%;
+}
+#skinSel option {
+  color: #111;
+  background: #fff;
+}
+#skinFx {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+#skinFx i {
+  position: absolute;
+  top: -8vh;
+  left: var(--l);
+  font-style: normal;
+  font-size: var(--sz);
+  opacity: 0.8;
+  animation: skin-fall var(--d) linear var(--dl) infinite;
+  will-change: transform;
+}
+#skinFx.rise i {
+  top: auto;
+  bottom: -8vh;
+  animation-name: skin-rise;
+}
+@keyframes skin-fall {
+  to {
+    transform: translate3d(var(--dx), 112vh, 0) rotate(360deg);
+  }
+}
+@keyframes skin-rise {
+  to {
+    transform: translate3d(var(--dx), -112vh, 0) rotate(30deg);
   }
 }

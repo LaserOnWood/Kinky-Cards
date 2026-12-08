@@ -675,6 +675,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
         nudge() { nudgeT = performance.now() / 1000; },               // petit sursaut
         flip() { flipTarget = flipTarget ? 0 : Math.PI; return !!flipTarget; },
         setFlipped(v) { flipTarget = v ? Math.PI : 0; },
+        setTheme({ colors: c, code: k }) { if (c) opts.colors = c; if (k) opts.code = k; repaint(); },   // skin saisonnier (voir skins.js)
         tear() {
             return new Promise((res) => {
                 if (REDUCED) { setOpacity(0); res(); return; }
