@@ -4,10 +4,10 @@ import { initSkins } from './skins.js';
 
 const KEY = 'cardmasters_v1';
 const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' }, mythique: { w: 0, s: '★★★★★' } };
-const RAR_ALIAS = { common: 'commune', uncommon: 'rare', epic: 'epique', legendary: 'legendaire' };
+const RAR_ALIAS = { common: 'commune', uncommon: 'rare', epic: 'epique', legendary: 'legendaire', mythic: 'mythique' };
 /* Codes secrets : code (en majuscules) -> id de la carte débloquée. Les cartes "secret": true sont absentes des boosters
    et invisibles dans la collection tant qu'elles ne sont pas débloquées. */
-const CODES = { 'KINKY666': 'mythique-1' };
+const CODES = { 'KINKY666': 'mythique-1', 'KINKY': 'mythique-1' };
 const visible = c => !c.secret || state.col[c.id];
 const FALLBACK = [
     { id: 'd1', name: 'Chat', category: 'Animaux', rarity: 'commune', description: 'Petit félin domestique.' },
@@ -142,7 +142,7 @@ let cur = 0;               // index du booster central
 const drag = { id: null, x0: 0, dx: 0, moved: false };
 
 /* ---------- dos des boosters : progression, rareté, message codé, série, mentions ---------- */
-const RATE_COL = { commune: '#9aa7c7', rare: '#38bdf8', epique: '#c084fc', legendaire: '#fbbf24' };
+const RATE_COL = { commune: '#9aa7c7', rare: '#38bdf8', epique: '#c084fc', legendaire: '#fbbf24', mythique: '#f472b6' };
 const DEFAULT_SECRETS = ['Devine le code', 'Le dos cache un indice', 'Retourne-moi encore', 'Tout vient à point à qui sait ouvrir'];
 // décalage de lettres (type César) : chaque booster a le sien
 const caesar = (t, k) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
@@ -637,21 +637,29 @@ document.querySelector('nav').onclick = e => { if (e.target.dataset.t) tab(e.tar
 $('#modal').onclick = e => { if (e.target.id === 'modal') e.currentTarget.hidden = true };
 document.onkeydown = e => {
     if (e.key === 'Escape') { $('#modal').hidden = true; $('#secret').hidden = true }
-    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#tPacks').hidden && !$('#packStage').hidden && $('#modal').hidden)
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest?.('#skinMenu') && !$('#tPacks').hidden && !$('#packStage').hidden && $('#modal').hidden)
         go(e.key === 'ArrowLeft' ? -1 : 1);
 };
 /* ---------- code secret : appui long sur le titre ---------- */
 const SECRET_HOLD_MS = 800;
-const secretModal = $('#secret'), codeInput = $('#code'), codeMsg = $('#msg'), logo = document.querySelector('header h1');
-let logoTimer = 0;
+const secretModal = $('#secret'), codeInput = $('#code'), codeMsg = $('#msg');
+const logo = $('#skinBtn') || document.querySelector('header h1');
+let logoTimer = 0, logoFired = false, logoX = 0, logoY = 0;
 const openSecret = () => { codeInput.value = ''; codeMsg.textContent = ''; secretModal.hidden = false; codeInput.focus() };
 logo.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     clearTimeout(logoTimer);
-    logoTimer = setTimeout(openSecret, SECRET_HOLD_MS);
+    logoFired = false; logoX = e.clientX; logoY = e.clientY;
+    logoTimer = setTimeout(() => { logoTimer = 0; logoFired = true; openSecret(); }, SECRET_HOLD_MS);
 });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => logo.addEventListener(ev, () => clearTimeout(logoTimer)));
+logo.addEventListener('pointermove', e => {
+    if (logoTimer && Math.hypot(e.clientX - logoX, e.clientY - logoY) > 10) { clearTimeout(logoTimer); logoTimer = 0; }
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => logo.addEventListener(ev, () => { clearTimeout(logoTimer); logoTimer = 0; }));
 logo.addEventListener('contextmenu', e => e.preventDefault());
+logo.addEventListener('click', e => {
+    if (logoFired) { logoFired = false; e.preventDefault(); e.stopImmediatePropagation(); }
+});
 function tryCode() {
     const id = CODES[codeInput.value.trim().toUpperCase()], c = CARDS.find(x => x.id === id);
     if (!c) { codeMsg.textContent = 'Code invalide.'; return }
@@ -669,7 +677,7 @@ setupGyro();
 
 /*--- Skins saisonniers : thème de la page + couleurs et pastille des boosters ---*/
 initSkins(skin => PACKS.forEach(p =>
-    packs.get(p.id)?.setTheme?.({ colors: skin.colors || p.colors, code: skin.badge || p.code || 'K1' })));
+    packs.get(p.id)?.setTheme?.({ colors: skin.colors || p.colors, code: skin.badge || p.code || 'K1', soft: !!skin.soft })));
 
 /*--- Icônes de navigation ---*/
 const NAV_ICONS = { packs: ['playing-cards-fan', 'Paquets'], col: ['scan-eye', 'Collection'], historic: ['file-clock', 'Historique'] };

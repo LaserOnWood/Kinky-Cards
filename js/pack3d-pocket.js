@@ -170,8 +170,8 @@ function emblem(x, cx, cy, icons, glow) {
 }
 
 /* grande illustration centrale : image du paquet si fournie, sinon scène lumineuse générée */
-function scene(x, cw, y0, y1, colors, seed, img, icons) {
-    const h = y1 - y0, r = rng(seed);
+function scene(x, cw, y0, y1, colors, seed, img, icons, soft) {
+    const h = y1 - y0, r = rng(seed), k = soft ? 0.55 : 1;   // centre moins lumineux pour certains skins
     x.save();
     x.beginPath(); x.rect(0, y0, cw, h); x.clip();
     x.fillStyle = '#140a33'; x.fillRect(0, y0, cw, h);
@@ -185,7 +185,7 @@ function scene(x, cw, y0, y1, colors, seed, img, icons) {
         x.globalAlpha = 0.95; x.fillStyle = g; x.fillRect(0, y0, cw, h); x.globalAlpha = 1;
         const cx = cw / 2, cy = y0 + h * 0.4;
         // rayons de lumière
-        x.save(); x.translate(cx, cy); x.globalAlpha = 0.13; x.fillStyle = '#fff';
+        x.save(); x.translate(cx, cy); x.globalAlpha = 0.13 * k; x.fillStyle = '#fff';
         for (let i = 0; i < 14; i++) {
             const a = i * Math.PI * 2 / 14 + r() * 0.1;
             x.beginPath(); x.moveTo(0, 0);
@@ -195,7 +195,7 @@ function scene(x, cw, y0, y1, colors, seed, img, icons) {
         }
         x.restore();
         const rg = x.createRadialGradient(cx, cy, 0, cx, cy, h * 0.5);
-        rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(0.35, 'rgba(255,255,255,.22)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        rg.addColorStop(0, `rgba(255,255,255,${0.75 * k})`); rg.addColorStop(0.35, `rgba(255,255,255,${0.22 * k})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
         x.fillStyle = rg; x.fillRect(0, y0, cw, h);
         // bokeh
         x.globalCompositeOperation = 'lighter';
@@ -333,13 +333,13 @@ function drawBackInfo(x, o, artY, footY) {
 /* Dessine une face du paquet dans un canvas (face avant ou dos) */
 function paintFace(cv, o, back) {
     const cw = CW, ch = CH, x = cv.getContext('2d');
-    const { title, sub, colors, code, img, icons = [] } = o;
+    const { title, sub, colors, code, img, icons = [], soft } = o;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     x.setTransform(cv.width / cw, 0, 0, cv.height / ch, 0, 0);       // on dessine toujours en 512 px de large
     x.save();
 
     const headH = ch * HEAD, footY = ch * FOOT, artY = headH + 14;
-    scene(x, cw, artY, footY, colors, hashStr(title), img, icons);
+    scene(x, cw, artY, footY, colors, hashStr(title), img, icons, soft);
     band(x, cw, 0, headH, colors, true, icons);
     band(x, cw, footY, ch, colors, false, icons);
     tearLine(x, cw, headH);
@@ -353,7 +353,9 @@ function paintFace(cv, o, back) {
     x.fillText('CARDS', cw / 2 - 8, headH * 0.66 + 14);
     rr(x, cw - 94, 24, 70, 34, 7);
     x.fillStyle = '#0b0b10'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.35)'; x.stroke();
-    x.fillStyle = '#fff'; x.font = '800 20px "Trebuchet MS", sans-serif';
+    x.fillStyle = '#fff';
+    x.font = /[^\x00-\x7F]/.test(code) ? '26px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif' : '800 20px "Trebuchet MS", sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(code, cw - 59, 42);
 
     if (!back) {
@@ -675,7 +677,7 @@ export function createPack(container, { title, sub, colors, code = 'K1', image, 
         nudge() { nudgeT = performance.now() / 1000; },               // petit sursaut
         flip() { flipTarget = flipTarget ? 0 : Math.PI; return !!flipTarget; },
         setFlipped(v) { flipTarget = v ? Math.PI : 0; },
-        setTheme({ colors: c, code: k }) { if (c) opts.colors = c; if (k) opts.code = k; repaint(); },   // skin saisonnier (voir skins.js)
+        setTheme({ colors: c, code: k, soft }) { if (c) opts.colors = c; if (k) opts.code = k; opts.soft = !!soft; repaint(); },   // skin saisonnier (voir skins.js)
         tear() {
             return new Promise((res) => {
                 if (REDUCED) { setOpacity(0); res(); return; }

@@ -1,17 +1,21 @@
 /* Skins saisonniers : thème de la page + couleurs des boosters + petite animation de fond.
+   Le skin se choisit depuis le titre « Kinky-Cards » (menu déroulant) ; par défaut il suit la date.
    Pour ajouter un skin, ajoutez un objet dans SKINS :
-   - id, label, emoji : identité du skin (emoji affiché dans le sélecteur)
+   - id, label, emoji : identité du skin (emoji affiché dans le menu)
    - from, to         : période au format MMJJ (ex. 1201 = 1er décembre) ; si from > to, la période passe l'année (27 déc. → 5 janv.)
    - vars             : variables CSS à remplacer (--bg, --bg-top, --ac, --fg, --mut)
    - colors           : 3 couleurs du dégradé de tous les boosters (sinon celles de chaque booster)
+   - soft             : true = centre des boosters moins lumineux (utile avec des couleurs claires)
    - badge            : texte de la pastille en haut à droite des boosters (sinon K1/K2)
    - fx, dir          : emojis qui tombent (dir: 'fall') ou montent (dir: 'rise') en fond de page */
+import { iconSvg } from './icons.js';
+
 export const SKINS = [
     { id: 'default', label: 'Classique', emoji: '🃏', vars: {} },
     {
         id: 'noel', label: 'Noël', emoji: '🎄', from: 1201, to: 1226,
         vars: { '--bg': '#0e2a1d', '--bg-top': '#1d6a46', '--ac': '#ff6b6b' },
-        colors: ['#14532d', '#dc2626', '#f8fafc'], badge: '🎄',
+        colors: ['#14532d', '#b91c1c', '#fecdd3'], soft: true, badge: '🎄',
         fx: ['❄', '❅', '❆'], dir: 'fall'
     },
     {
@@ -23,10 +27,11 @@ export const SKINS = [
     {
         id: 'valentin', label: 'Saint-Valentin', emoji: '💘', from: 207, to: 214,
         vars: { '--bg': '#3a0a1e', '--bg-top': '#a3204f', '--ac': '#ff8fb1' },
-        colors: ['#7f1d1d', '#e11d48', '#fda4af'], badge: '❤',
+        colors: ['#7f1d1d', '#e11d48', '#fb7185'], soft: true, badge: '❤',
         fx: ['❤', '💗', '💖', '💕'], dir: 'rise'
     }
 ];
+const AUTO = { id: 'auto', label: 'Auto', emoji: '🗓️' };
 
 const KEY = 'kinky_skin';          // 'auto' ou l'id d'un skin forcé
 let applied = [];                  // variables CSS posées par le skin courant
@@ -69,22 +74,53 @@ function applySkin(skin) {
     fallingEmojis(skin);
 }
 
-/* Remplit le sélecteur #skinSel, applique le skin (saison ou choix manuel) et appelle onChange(skin) à chaque changement. */
+/* Branche le menu du titre (#skinBtn + #skinMenu), applique le skin et appelle onChange(skin). */
 export function initSkins(onChange) {
-    const sel = document.getElementById('skinSel');
-    let saved = 'auto';
-    try { saved = localStorage.getItem(KEY) || 'auto'; } catch (e) { }
-    if (sel) {
-        sel.innerHTML = '<option value="auto">🗓️ Auto</option>' +
-            SKINS.map(s => `<option value="${s.id}">${s.emoji} ${s.label}</option>`).join('');
-        sel.value = [...sel.options].some(o => o.value === saved) ? saved : 'auto';
-    }
+    const btn = document.getElementById('skinBtn'), menu = document.getElementById('skinMenu');
+    let choice = 'auto';
+    try { choice = localStorage.getItem(KEY) || 'auto'; } catch (e) { }
+    if (choice !== 'auto' && !SKINS.some(s => s.id === choice)) choice = 'auto';
+
     const run = () => {
-        const choice = sel ? sel.value : 'auto';
         const skin = choice === 'auto' ? seasonSkin() : SKINS.find(s => s.id === choice) || SKINS[0];
         applySkin(skin);
         onChange?.(skin);
     };
-    if (sel) sel.onchange = () => { try { localStorage.setItem(KEY, sel.value); } catch (e) { } run(); };
-    run();
+    if (!btn || !menu) return run();
+
+    btn.insertAdjacentHTML('beforeend', iconSvg('paintbrush', { cls: 'ic' }));
+    menu.innerHTML = [AUTO, ...SKINS].map(s =>
+        `<button type="button" role="menuitemradio" aria-checked="false" data-skin="${s.id}">` +
+        `<span aria-hidden="true">${s.emoji}</span>${s.label}<i class="tick" aria-hidden="true">✓</i></button>`).join('');
+    const items = () => [...menu.querySelectorAll('button')];
+    const mark = () => items().forEach(b => b.setAttribute('aria-checked', String(b.dataset.skin === choice)));
+    const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+
+    btn.addEventListener('click', e => {
+        setOpen(menu.hidden);
+        if (!menu.hidden && e.detail === 0) menu.querySelector('[aria-checked="true"]')?.focus();
+    });
+    menu.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        choice = b.dataset.skin;
+        try { localStorage.setItem(KEY, choice); } catch (err) { }
+        mark(); run(); setOpen(false); btn.focus({ preventScroll: true });
+    });
+    menu.addEventListener('keydown', e => {
+        const l = items(), i = l.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') l[(i + 1) % l.length].focus();
+        else if (e.key === 'ArrowUp') l[(i - 1 + l.length) % l.length].focus();
+        else if (e.key === 'Home') l[0].focus();
+        else if (e.key === 'End') l[l.length - 1].focus();
+        else return;
+        e.preventDefault();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus({ preventScroll: true }); }
+    });
+    document.addEventListener('pointerdown', e => {
+        if (!menu.hidden && !btn.closest('.brand')?.contains(e.target)) setOpen(false);
+    });
+    mark(); run();
 }
