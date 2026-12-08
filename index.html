@@ -72,11 +72,13 @@
           >
         </div>
         <div class="stage" id="reveal" hidden>
+          <p id="deckCount" class="deck-count" aria-live="polite"></p>
           <div class="row" id="row"></div>
           <div class="actions">
             <button class="btn gyro-btn" hidden>Gyroscope : non</button>
             <button class="btn" id="all">Tout révéler</button>
-            <button class="btn on" id="next">Ouvrir un autre paquet</button>
+            <button class="btn on" id="step">Retourner la carte</button>
+            <button class="btn on" id="next" hidden>Ouvrir un autre paquet</button>
           </div>
         </div>
       </section>

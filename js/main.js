@@ -355,16 +355,17 @@ async function openPack(p) {
         await packs.get(p.id).tear();
         const row = $('#row'); row.innerHTML = '';
         const drawnCards = drawPack(p, pool);
-        drawnCards.forEach((c, i) => {
+        row.className = 'row deck';                       // mode « une carte à la fois »
+        deck = { cards: [], data: drawnCards, i: -1, lock: false };
+        drawnCards.forEach(c => {
             const isNew = !state.col[c.id];
             state.col[c.id] = (state.col[c.id] || 0) + 1;
             const el = cardEl(c, true);
-            el.style.animation = `deal .5s ${i * .1}s backwards`;
             if (isNew) el.insertAdjacentHTML('beforeend', '<span class="new">NEW</span>');
-            el.onclick = () => { el.classList.add('up'); el.onclick = null; };
+            el.classList.add('pending');                  // cachée en attendant son tour
+            deck.cards.push(el);
             row.append(el);
         });
-        row.scrollLeft = 0;
         state.history.unshift({
             id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
             date: new Date().toISOString(),
@@ -376,6 +377,8 @@ async function openPack(p) {
         });
         (state.last ||= {})[p.id] = Date.now(); state.packs++; save(); stats();
         $('#packStage').hidden = true; $('#reveal').hidden = false;
+        $('#next').hidden = true; $('#step').hidden = false; $('#all').hidden = false;
+        deckShow(0);
     } catch (e) {          // en cas d'erreur, on remet le paquet pour pouvoir réessayer
         console.error(e);
         packs.get(p.id).reset();
@@ -387,7 +390,50 @@ function nextPack() {
     packs.forEach(a => a.reset());
     busy = false;
 }
+/* ---------- tirage carte par carte : la carte sort du paquet, dos visible ; un toucher la retourne, un second passe à la suivante ---------- */
+let deck = { cards: [], data: [], i: -1, lock: false };
+function deckLabel() {
+    const el = deck.cards[deck.i];
+    if (!el) return;
+    const last = deck.i === deck.cards.length - 1, up = el.classList.contains('up');
+    $('#deckCount').textContent = `Carte ${deck.i + 1} / ${deck.cards.length}`;
+    $('#step').textContent = !up ? 'Retourner la carte' : last ? 'Terminer' : 'Carte suivante';
+}
+function deckShow(i) {
+    const el = deck.cards[i];
+    if (!el) return;
+    deck.i = i; deck.lock = false;
+    el.classList.remove('pending'); el.classList.add('enter');
+    el.addEventListener('animationend', () => el.classList.remove('enter'), { once: true });
+    el.onclick = deckAdvance;
+    deckLabel();
+}
+function deckAdvance() {
+    const el = deck.cards[deck.i];
+    if (!el || deck.lock) return;
+    if (!el.classList.contains('up')) { el.classList.add('up'); deckLabel(); return }   // 1er toucher : on retourne
+    deck.lock = true; el.onclick = null;                                               // 2e toucher : la carte repart
+    el.classList.add('leave');
+    setTimeout(() => {
+        el.classList.remove('leave'); el.classList.add('pending');
+        deck.i === deck.cards.length - 1 ? deckRecap() : deckShow(deck.i + 1);
+    }, 420);
+}
+function deckRecap() {                                // toutes les cartes tirées, face visible
+    const row = $('#row');
+    row.className = 'row';
+    deck.cards.forEach((el, i) => {
+        el.classList.remove('pending', 'enter', 'leave'); el.classList.add('up');
+        el.onclick = () => zoom(deck.data[i]);
+    });
+    deck.lock = false;
+    $('#deckCount').textContent = '';
+    $('#step').hidden = true; $('#all').hidden = true; $('#next').hidden = false;
+}
+$('#step').onclick = deckAdvance;
+
 function revealAll() {
+    if ($('#row').classList.contains('deck')) return deckRecap();
     [...document.querySelectorAll('#row .card:not(.up)')].forEach((el, i) => setTimeout(() => el.classList.add('up'), i * 220));
 }
 

@@ -973,3 +973,60 @@ header h1 {
   background-size: auto, 300% 300%;
   background-position: 0 0, var(--mx, 50%) var(--my, 50%);
 }
+
+/* ---------- tirage carte par carte : la carte glisse hors du paquet, au centre, dos visible ---------- */
+#reveal {
+  overflow-y: clip;
+}
+.deck-count {
+  min-height: 1.4em;
+  font-size: 14px;
+}
+#reveal .row.deck {
+  display: grid;
+  place-items: center;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-height: calc(var(--cw) * 1.4 + 48px);
+  padding: 24px 0 12px;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+#reveal .row.deck .card {
+  grid-area: 1 / 1;
+  --w: var(--cw);
+}
+.card.pending {
+  display: none;
+}
+.card.enter {
+  animation: slide-out 0.75s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+.card.leave {
+  animation: slide-away 0.42s ease-in forwards;
+  pointer-events: none;
+}
+@keyframes slide-out {
+  from {
+    opacity: 0;
+    transform: translateY(60vh) rotate(-6deg) scale(0.75);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes slide-away {
+  to {
+    opacity: 0;
+    transform: translateX(-70vw) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.enter,
+  .card.leave {
+    animation: none;
+  }
+  .card.leave {
+    opacity: 0;
+  }
+}
