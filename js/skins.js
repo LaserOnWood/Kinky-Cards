@@ -29,6 +29,24 @@ export const SKINS = [
         vars: { '--bg': '#3a0a1e', '--bg-top': '#a3204f', '--ac': '#ff8fb1' },
         colors: ['#7f1d1d', '#e11d48', '#fb7185'], soft: true, badge: '❤',
         fx: ['❤', '💗', '💖', '💕'], dir: 'rise'
+    },
+    {
+        id: 'halloween', label: 'Halloween', emoji: '🎃', from: 1025, to: 1101,
+        vars: { '--bg': '#2b2b2b', '--bg-top': '#da8a12', '--ac': '#ff6b6b' },
+        colors: ['#2c2c2c', '#8b0000', '#ff6347'], soft: true, badge: '🎃',
+        fx: ['🎃', '👻', '💀', '🕷'], dir: 'fall'
+    },
+    {
+        id: 'pride', label: 'Pride', emoji: '🏳️‍🌈', from: 601, to: 630,
+        vars: { '--bg': '#800080', '--bg-top': '#9932cc', '--ac': '#ff69b4' },
+        colors: ['#4b0082', '#da70d6', '#ff69b4'], soft: true, badge: '🏳️‍🌈',
+        fx: ['🏳️‍🌈', '', ' 🌈'], dir: 'fall'
+    },
+    {
+        id: 'angeDemons', label: 'Anges & Démons', emoji: '⚖️',
+        vars: { '--bg': '#0a0a0a', '--bg-top': '#1a1a1a', '--ac': '#ff6b6b' },
+        colors: ['#1a1a1a', '#ff0000', '#00ffff'], soft: true, badge: '😇😈',
+        fx: ['😇', '😈', '👼', '👹'], dir: 'fall'
     }
 ];
 const AUTO = { id: 'auto', label: 'Auto', emoji: '🗓️' };
