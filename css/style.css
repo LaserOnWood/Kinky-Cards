@@ -921,3 +921,55 @@ nav .btn .ic {
 .pack3d.holding .hold {
   opacity: 1;
 }
+
+/* ---------- code secret + rareté mythique ---------- */
+header h1 {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+.box {
+  background: #1a1d3d;
+  border: 1px solid #ffffff33;
+  border-radius: 14px;
+  padding: 22px;
+  width: min(86vw, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+.box h2 {
+  margin: 0;
+  font: 800 20px Georgia, serif;
+}
+.box input {
+  font: inherit;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid #ffffff44;
+  background: #0004;
+  color: var(--fg);
+  text-align: center;
+  text-transform: uppercase;
+}
+.box p {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--mut);
+  font-size: 14px;
+}
+.r-mythique .front {
+  border-color: #ff4d6d;
+  box-shadow:
+    0 0 2.8em #ff4d6dee,
+    0 0.6em 1.6em #0008;
+}
+.r-mythique .foil {
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), #ffffffaa, #0000 48%),
+    linear-gradient(115deg, #ff0080, #ffd000, #00ff9d, #00b7ff, #a855f7, #ff0080);
+  background-size: auto, 300% 300%;
+  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
+}

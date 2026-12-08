@@ -104,6 +104,14 @@
       </section>
     </main>
     <div class="modal" id="modal" hidden></div>
+    <div class="modal" id="secret" hidden>
+      <div class="box">
+        <h2>Code secret</h2>
+        <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Entre le code" />
+        <button class="btn on" id="ok">Valider</button>
+        <p id="msg" aria-live="polite"></p>
+      </div>
+    </div>
     <script type="module" src="js/main.js"></script>
     <script>
       // cache et mode hors ligne (nécessite https ou localhost)

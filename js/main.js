@@ -2,8 +2,12 @@ import { createPack } from './pack3d-pocket.js';
 import { categoryIcon, iconSvg } from './icons.js';
 
 const KEY = 'cardmasters_v1';
-const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' } };
+const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' }, mythique: { w: 0, s: '★★★★★' } };
 const RAR_ALIAS = { common: 'commune', uncommon: 'rare', epic: 'epique', legendary: 'legendaire' };
+/* Codes secrets : code (en majuscules) -> id de la carte débloquée. Les cartes "secret": true sont absentes des boosters
+   et invisibles dans la collection tant qu'elles ne sont pas débloquées. */
+const CODES = { 'KINKY666': 'mythique-1' };
+const visible = c => !c.secret || state.col[c.id];
 const FALLBACK = [
     { id: 'd1', name: 'Chat', category: 'Animaux', rarity: 'commune', description: 'Petit félin domestique.' },
     { id: 'd2', name: 'Tigre', category: 'Animaux', rarity: 'epique', description: 'Plus grand félin du monde.' },
@@ -51,8 +55,8 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { } }
 function stats() {
-    const own = CARDS.filter(c => state.col[c.id]).length;
-    $('#stats').textContent = `${state.packs} paquet${state.packs > 1 ? 's' : ''} ouvert${state.packs > 1 ? 's' : ''} · ${own}/${CARDS.length} cartes`;
+    const vis = CARDS.filter(visible), own = vis.filter(c => state.col[c.id]).length;
+    $('#stats').textContent = `${state.packs} paquet${state.packs > 1 ? 's' : ''} ouvert${state.packs > 1 ? 's' : ''} · ${own}/${vis.length} cartes`;
     refreshBacks();
 }
 
@@ -104,9 +108,10 @@ function drawCard(src) {
 
 /* Toutes les cartes des catégories données (insensible à la casse et aux accents). */
 function poolFor(cats) {
-    if (!cats?.length) return CARDS;
+    const base = CARDS.filter(c => !c.secret);                 // les cartes secrètes ne sortent jamais des boosters
+    if (!cats?.length) return base;
     const want = cats.map(norm);
-    return CARDS.filter(c => want.includes(norm(c.category)));
+    return base.filter(c => want.includes(norm(c.category)));
 }
 
 /* Tire les n cartes d'un booster : une par catégorie, puis des cartes en plus si besoin. */
@@ -388,10 +393,11 @@ function revealAll() {
 
 /* ---------- collection ---------- */
 function renderCol() {
-    const cats = ['all', ...new Set(CARDS.map(c => c.category))];
+    const cats = ['all', ...new Set(CARDS.filter(visible).map(c => c.category))];
+    if (!cats.includes(filter)) filter = 'all';
     $('#chips').innerHTML = cats.map(c => `<button class="btn${c === filter ? ' on' : ''}" data-f="${esc(c)}">${c === 'all' ? 'Toutes' : esc(c)}</button>`).join('');
     const g = $('#grid'); g.innerHTML = '';
-    CARDS.filter(c => filter === 'all' || c.category === filter).forEach(c => {
+    CARDS.filter(c => visible(c) && (filter === 'all' || c.category === filter)).forEach(c => {
         const n = state.col[c.id] || 0, el = cardEl(c, !n);
         if (!n) el.classList.add('ghost');
         else {
@@ -583,10 +589,33 @@ $('#chips').onclick = e => { const f = e.target.dataset.f; if (f) { filter = f; 
 document.querySelector('nav').onclick = e => { if (e.target.dataset.t) tab(e.target.dataset.t) };
 $('#modal').onclick = e => { if (e.target.id === 'modal') e.currentTarget.hidden = true };
 document.onkeydown = e => {
-    if (e.key === 'Escape') $('#modal').hidden = true;
+    if (e.key === 'Escape') { $('#modal').hidden = true; $('#secret').hidden = true }
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#tPacks').hidden && !$('#packStage').hidden && $('#modal').hidden)
         go(e.key === 'ArrowLeft' ? -1 : 1);
 };
+/* ---------- code secret : appui long sur le titre ---------- */
+const SECRET_HOLD_MS = 800;
+const secretModal = $('#secret'), codeInput = $('#code'), codeMsg = $('#msg'), logo = document.querySelector('header h1');
+let logoTimer = 0;
+const openSecret = () => { codeInput.value = ''; codeMsg.textContent = ''; secretModal.hidden = false; codeInput.focus() };
+logo.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    clearTimeout(logoTimer);
+    logoTimer = setTimeout(openSecret, SECRET_HOLD_MS);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => logo.addEventListener(ev, () => clearTimeout(logoTimer)));
+logo.addEventListener('contextmenu', e => e.preventDefault());
+function tryCode() {
+    const id = CODES[codeInput.value.trim().toUpperCase()], c = CARDS.find(x => x.id === id);
+    if (!c) { codeMsg.textContent = 'Code invalide.'; return }
+    if (state.col[id]) { codeMsg.textContent = 'Carte déjà débloquée.'; return }
+    state.col[id] = 1; save(); stats(); renderCol();
+    secretModal.hidden = true; zoom(c);
+}
+$('#ok').onclick = tryCode;
+codeInput.onkeydown = e => { if (e.key === 'Enter') tryCode() };
+secretModal.onclick = e => { if (e.target.id === 'secret') secretModal.hidden = true };
+
 setupPacks();
 refreshBacks();
 setupGyro();

@@ -36,7 +36,8 @@ export const CATEGORY_ICON = {
     'coups': 'hand-fist',
     'zone du corps': 'person-standing',
     'bonus malus': 'dices',
-    'mobilier': 'armchair'
+    'mobilier': 'armchair',
+    'secret': 'crown'
 };
 const FALLBACK = 'sparkles';
 
