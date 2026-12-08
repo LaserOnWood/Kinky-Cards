@@ -1,5 +1,6 @@
 import { createPack } from './pack3d-pocket.js';
 import { categoryIcon, iconSvg } from './icons.js';
+import { initSkins } from './skins.js';
 
 const KEY = 'cardmasters_v1';
 const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' }, mythique: { w: 0, s: '★★★★★' } };
@@ -665,6 +666,10 @@ secretModal.onclick = e => { if (e.target.id === 'secret') secretModal.hidden = 
 setupPacks();
 refreshBacks();
 setupGyro();
+
+/*--- Skins saisonniers : thème de la page + couleurs et pastille des boosters ---*/
+initSkins(skin => PACKS.forEach(p =>
+    packs.get(p.id)?.setTheme?.({ colors: skin.colors || p.colors, code: skin.badge || p.code || 'K1' })));
 
 /*--- Icônes de navigation ---*/
 const NAV_ICONS = { packs: ['playing-cards-fan', 'Paquets'], col: ['scan-eye', 'Collection'], historic: ['file-clock', 'Historique'] };
