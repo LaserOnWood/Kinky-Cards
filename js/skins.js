@@ -32,9 +32,9 @@ export const SKINS = [
     },
     {
         id: 'halloween', label: 'Halloween', emoji: '🎃', from: 1025, to: 1101,
-        vars: { '--bg': '#2b2b2b', '--bg-top': '#da8a12', '--ac': '#ff6b6b' },
-        colors: ['#2c2c2c', '#8b0000', '#ff6347'], soft: true, badge: '🎃',
-        fx: ['🎃', '👻', '💀', '🕷'], dir: 'fall'
+        vars: { '--bg': '#140a05', '--bg-top': '#7c3a0a', '--ac': '#ff8a1f' },
+        colors: ['#1f1033', '#c2410c', '#fb923c'], soft: true, badge: '🎃',
+        fx: ['🎃', '👻', '🦇', '🕷️'], dir: 'fall'
     },
     {
         id: 'pride', label: 'Pride', emoji: '🏳️‍🌈', from: 601, to: 630,
