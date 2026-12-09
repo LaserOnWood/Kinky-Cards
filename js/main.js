@@ -7,7 +7,7 @@ const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique
 const RAR_ALIAS = { common: 'commune', uncommon: 'rare', epic: 'epique', legendary: 'legendaire', mythic: 'mythique' };
 /* Codes secrets : code (en majuscules) -> id de la carte débloquée. Les cartes "secret": true sont absentes des boosters
    et invisibles dans la collection tant qu'elles ne sont pas débloquées. */
-const CODES = { 'KINKY666': 'mythique-1', 'KINKY': 'mythique-1' };
+const CODES = { 'KINKY666': 'mythique-1', 'KINKY': 'mythique-2' };
 const visible = c => !c.secret || state.col[c.id];
 const FALLBACK = [
     { id: 'd1', name: 'Chat', category: 'Animaux', rarity: 'commune', description: 'Petit félin domestique.' },
