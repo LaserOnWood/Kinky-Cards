@@ -47,6 +47,30 @@ export const SKINS = [
         vars: { '--bg': '#0a0a0a', '--bg-top': '#1a1a1a', '--ac': '#ff6b6b' },
         colors: ['#1a1a1a', '#ff0000', '#00ffff'], soft: true, badge: '😇😈',
         fx: ['😇', '😈', '👼', '👹'], dir: 'fall'
+    },
+    {
+        id: 'velours', label: 'Nuit de velours', emoji: '🌹',
+        vars: { '--bg': '#1a0510', '--bg-top': '#5c1230', '--ac': '#f43f5e' },
+        colors: ['#4c0519', '#be123c', '#fb7185'], soft: true, badge: '🌹',
+        fx: ['🌹', '🕯️', '💋', '🍷'], dir: 'rise'
+    },
+    {
+        id: 'cuir', label: 'Cuir & chaînes', emoji: '⛓️',
+        vars: { '--bg': '#0c0a09', '--bg-top': '#3a2f22', '--ac': '#d6a35c' },
+        colors: ['#1c1917', '#78716c', '#d6a35c'], badge: '⛓️',
+        fx: ['⛓️', '🔗', '🗝️', '🖤'], dir: 'fall'
+    },
+    {
+        id: 'boudoir', label: 'Boudoir satin', emoji: '🎀',
+        vars: { '--bg': '#1f1020', '--bg-top': '#6b2a7a', '--ac': '#f0abfc' },
+        colors: ['#581c87', '#c026d3', '#fbcfe8'], soft: true, badge: '🎀',
+        fx: ['🎀', '💄', '🪭', '🩷'], dir: 'rise'
+    },
+    {
+        id: 'cosmos', label: 'Cosmos', emoji: '🪐',
+        vars: { '--bg': '#05030f', '--bg-top': '#2a1b6e', '--ac': '#a78bfa' },
+        colors: ['#1e1b4b', '#6d28d9', '#f0abfc'], badge: '🪐',
+        fx: ['🪐', '🌙', '⭐', '☄️'], dir: 'fall'
     }
 ];
 const AUTO = { id: 'auto', label: 'Auto', emoji: '🗓️' };
