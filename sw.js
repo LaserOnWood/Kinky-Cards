@@ -19,7 +19,7 @@ const url = (p) => new URL(p, self.registration.scope).href;
 /* Fichiers mis en cache dès l'installation (un fichier absent n'empêche pas l'installation) */
 const PRECACHE = [
     './', 'index.html', 'css/style.css', 'css/icons.css',
-    'js/main.js', 'js/pack3d-pocket.js', 'js/icons.js', 'cartes/index.json'
+    'js/main.js', 'js/pack3d-pocket.js', 'js/icons.js', 'cartes/index.json', 'favicon.svg'
 ].map(url).concat([
     // doivent correspondre à l'importmap de index.html
     'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
