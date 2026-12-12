@@ -8,7 +8,7 @@
    - tout le reste (autres sites, requêtes non GET) : le navigateur s'en occupe seul.
 
    Pour vider le cache de tous les visiteurs : changez VERSION. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `kinky-shell-${VERSION}`;       // code, données, three.js
 const RUNTIME = `kinky-images-${VERSION}`;    // images, ajoutées au fil de la navigation
 const MAX_IMAGES = 200;                       // nombre maximal d'images conservées
@@ -19,7 +19,8 @@ const url = (p) => new URL(p, self.registration.scope).href;
 /* Fichiers mis en cache dès l'installation (un fichier absent n'empêche pas l'installation) */
 const PRECACHE = [
     './', 'index.html', 'css/style.css', 'css/icons.css',
-    'js/main.js', 'js/pack3d-pocket.js', 'js/icons.js', 'cartes/index.json', 'favicon.svg'
+    'js/main.js', 'js/pack3d-pocket.js', 'js/icons.js', 'cartes/index.json', 'favicon.svg',
+    'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ].map(url).concat([
     // doivent correspondre à l'importmap de index.html
     'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',

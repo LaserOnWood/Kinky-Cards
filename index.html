@@ -8,6 +8,10 @@
     />
     <title>Kinky-Cards</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#360f0f" />
+    <meta name="description" content="Ouvrez des boosters, révélez des cartes et suivez vos tirages, même hors ligne." />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
       rel="stylesheet"
@@ -40,6 +44,7 @@
         <button class="btn" data-t="col">Collection</button>
         <button class="btn" data-t="historic">Historique</button>
       </nav>
+      <button class="btn" id="installBtn" type="button" hidden>Installer</button>
       <div id="stats"></div>
     </header>
     <main>
@@ -125,6 +130,33 @@
         addEventListener("load", () =>
           navigator.serviceWorker.register("./sw.js").catch(() => {}),
         );
+      }
+
+      const installBtn = document.querySelector("#installBtn");
+      const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      let installPrompt;
+      addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        installBtn.hidden = false;
+      });
+      addEventListener("appinstalled", () => {
+        installPrompt = null;
+        installBtn.hidden = true;
+      });
+      installBtn.addEventListener("click", async () => {
+        if (installPrompt) {
+          installPrompt.prompt();
+          await installPrompt.userChoice;
+          installPrompt = null;
+          installBtn.hidden = true;
+        } else if (isAppleMobile) {
+          alert("Pour installer Kinky-Cards sur iPhone ou iPad : ouvrez le menu Partager dans Safari, puis choisissez « Sur l’écran d’accueil ».");
+        }
+      });
+      if (isAppleMobile && !navigator.standalone) {
+        installBtn.hidden = false;
       }
     </script>
   </body>
