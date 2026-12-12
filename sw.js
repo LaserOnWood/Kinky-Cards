@@ -8,7 +8,7 @@
    - tout le reste (autres sites, requêtes non GET) : le navigateur s'en occupe seul.
 
    Pour vider le cache de tous les visiteurs : changez VERSION. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `kinky-shell-${VERSION}`;       // code, données, three.js
 const RUNTIME = `kinky-images-${VERSION}`;    // images, ajoutées au fil de la navigation
 const MAX_IMAGES = 200;                       // nombre maximal d'images conservées

@@ -5,8 +5,9 @@ import { initSkins } from './skins.js';
 const KEY = 'cardmasters_v1';
 const RAR = { commune: { w: 60, s: '★' }, rare: { w: 25, s: '★★' }, epique: { w: 11, s: '★★★' }, legendaire: { w: 4, s: '★★★★' }, mythique: { w: 0, s: '★★★★★' } };
 const RAR_ALIAS = { common: 'commune', uncommon: 'rare', epic: 'epique', legendary: 'legendaire', mythic: 'mythique' };
-/* Codes secrets : code (en majuscules) -> id de la carte débloquée. Les cartes "secret": true sont absentes des boosters et invisibles dans la collection tant qu'elles ne sont pas débloquées. */
-const CODES = { 'KINKY666': 'mythique-1', 'KINKY': 'mythique-2', 'POUVOIR': 'mythique-3', 'HDL': 'mythique-4' };
+/* Anciens codes conservés pour les joueurs qui les connaissent déjà.
+   Les nouveaux codes et leurs cartes sont définis directement sur chaque booster. */
+const LEGACY_CODES = { 'KINKY666': 'mythique-1', 'KINKY': 'mythique-2', 'POUVOIR': 'mythique-3', 'HDL': 'mythique-4' };
 const visible = c => !c.secret || state.col[c.id];
 const FALLBACK = [
     { id: 'd1', name: 'Chat', category: 'Animaux', rarity: 'commune', description: 'Petit félin domestique.' },
@@ -25,16 +26,17 @@ const FALLBACK = [
    - icon       : (option) nom d'une icône de js/icons.js, ou liste de noms. Par défaut : l'icône de la catégorie
                   (une seule catégorie) ou les icônes de toutes les catégories du booster.
    - description: (option) petite phrase affichée au dos du booster
-   - secrets    : (option) liste de messages affichés codés au dos : le suivant apparaît à chaque retournement
+   - secretCode : réponse à l'énigme ; secretCard est l'id de la carte débloquée
+   - secrets    : indices codés propres à l'énigme ; le suivant apparaît à chaque retournement
    - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
-    { id: 'Fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
-    { id: 'Accessoire', n: 1, title: 'Accessoire', sub: '1 cartes', categories: ['Accessoires'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
-    { id: 'BonusMalus', n: 1, title: 'Bonus Malus', sub: '1 cartes', categories: ['Bonus Malus'], colors: ['#b91c1c', '#f97316', '#fde047'] },
-    { id: 'Coups', n: 1, title: 'Coups', sub: '1 cartes', categories: ['Coups'], colors: ['#14532d', '#16a34a', '#bef264'] },
-    { id: 'Mobilier', n: 1, title: 'Mobilier', sub: '1 cartes', code: 'K2', categories: ['Mobilier'], colors: ['#1528', '#1528', '#1528'] },
-    { id: 'ZoneDuCorps', n: 1, title: 'Zone Corporelle', sub: '1 cartes', categories: ['Zone du corps'], colors: ['#491f07', '#ff8b07', '#65f088'] },
-    { id: 'Fakir+Mobilier', n: 5, title: 'Booster', sub: '5 cartes · illimité', code: 'K2', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
+    { id: 'Fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], secretCode: 'ABRACADABRA', secretCard: 'mythique-5', secrets: ['Formule avant un tour de magie', 'Elle fait apparaître l’impossible', 'Son début : ABRA…'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
+    { id: 'Accessoire', n: 1, title: 'Accessoire', sub: '1 cartes', categories: ['Accessoires'], secretCode: 'PLUME', secretCard: 'mythique-6', secrets: ['Je tombe des ailes d’un oiseau', 'Douce, fine, parfois colorée', 'On m’utilise pour chatouiller'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
+    { id: 'BonusMalus', n: 1, title: 'Bonus Malus', sub: '1 cartes', categories: ['Bonus Malus'], secretCode: 'JOKER', secretCard: 'mythique-7', secrets: ['Je peux changer la donne', 'Au jeu, je remplace une carte', 'Mon habit est souvent multicolore'], colors: ['#b91c1c', '#f97316', '#fde047'] },
+    { id: 'Coups', n: 1, title: 'Coups', sub: '1 cartes', categories: ['Coups'], secretCode: 'IMPACT', secretCard: 'mythique-8', secrets: ['Je suis la trace d’un choc', 'Une collision peut me produire', 'En six lettres, je marque le choc'], colors: ['#14532d', '#16a34a', '#bef264'] },
+    { id: 'Mobilier', n: 1, title: 'Mobilier', sub: '1 cartes', code: 'K2', categories: ['Mobilier'], secretCode: 'TRONE', secretCard: 'mythique-9', secrets: ['Je suis le siège d’un roi', 'Mes accoudoirs peuvent être dorés', 'Qui s’assied sur moi porte parfois une couronne'], colors: ['#1528', '#1528', '#1528'] },
+    { id: 'ZoneDuCorps', n: 1, title: 'Zone Corporelle', sub: '1 cartes', categories: ['Zone du corps'], secretCode: 'FESSES', secretCard: 'mythique-10', secrets: ['On s’assied sur moi', 'Deux joues, loin du visage', 'J’appartiens au bas du dos'], colors: ['#491f07', '#ff8b07', '#65f088'] },
+    { id: 'Fakir+Mobilier', n: 5, title: 'Booster', sub: '5 cartes · illimité', code: 'K2', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], secretCode: 'ALCOVE', secretCard: 'mythique-11', secrets: ['Je suis une niche dans un mur', 'Un petit espace en retrait', 'Six lettres, avec un accent circonflexe'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
 ];
 
 const $ = s => document.querySelector(s);
@@ -660,7 +662,9 @@ logo.addEventListener('click', e => {
     if (logoFired) { logoFired = false; e.preventDefault(); e.stopImmediatePropagation(); }
 });
 function tryCode() {
-    const id = CODES[codeInput.value.trim().toUpperCase()], c = CARDS.find(x => x.id === id);
+    const code = codeInput.value.trim().toUpperCase();
+    const pack = PACKS.find(p => p.secretCode === code);
+    const id = pack?.secretCard || LEGACY_CODES[code], c = CARDS.find(x => x.id === id);
     if (!c) { codeMsg.textContent = 'Code invalide.'; return }
     if (state.col[id]) { codeMsg.textContent = 'Carte déjà débloquée.'; return }
     state.col[id] = 1; save(); stats(); renderCol();
