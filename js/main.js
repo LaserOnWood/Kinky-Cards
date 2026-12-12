@@ -30,13 +30,75 @@ const FALLBACK = [
    - secrets    : indices codés propres à l'énigme ; le suivant apparaît à chaque retournement
    - colors     : 3 couleurs du dégradé du paquet */
 const PACKS = [
-    { id: 'Fakir', n: 4, title: 'Booster classique', sub: '4 cartes · illimité', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'], secretCode: 'ABRACADABRA', secretCard: 'mythique-5', secrets: ['Formule avant un tour de magie', 'Elle fait apparaître l’impossible', 'Son début : ABRA…'], colors: ['#0f766e', '#0ea5e9', '#6366f1'] },
-    { id: 'Accessoire', n: 1, title: 'Accessoire', sub: '1 cartes', categories: ['Accessoires'], secretCode: 'PLUME', secretCard: 'mythique-6', secrets: ['Je tombe des ailes d’un oiseau', 'Douce, fine, parfois colorée', 'On m’utilise pour chatouiller'], colors: ['#0f172a', '#4338ca', '#c084fc'] },
-    { id: 'BonusMalus', n: 1, title: 'Bonus Malus', sub: '1 cartes', categories: ['Bonus Malus'], secretCode: 'JOKER', secretCard: 'mythique-7', secrets: ['Je peux changer la donne', 'Au jeu, je remplace une carte', 'Mon habit est souvent multicolore'], colors: ['#b91c1c', '#f97316', '#fde047'] },
-    { id: 'Coups', n: 1, title: 'Coups', sub: '1 cartes', categories: ['Coups'], secretCode: 'IMPACT', secretCard: 'mythique-8', secrets: ['Je suis la trace d’un choc', 'Une collision peut me produire', 'En six lettres, je marque le choc'], colors: ['#14532d', '#16a34a', '#bef264'] },
-    { id: 'Mobilier', n: 1, title: 'Mobilier', sub: '1 cartes', code: 'K2', categories: ['Mobilier'], secretCode: 'TRONE', secretCard: 'mythique-9', secrets: ['Je suis le siège d’un roi', 'Mes accoudoirs peuvent être dorés', 'Qui s’assied sur moi porte parfois une couronne'], colors: ['#1528', '#1528', '#1528'] },
-    { id: 'ZoneDuCorps', n: 1, title: 'Zone Corporelle', sub: '1 cartes', categories: ['Zone du corps'], secretCode: 'FESSES', secretCard: 'mythique-10', secrets: ['On s’assied sur moi', 'Deux joues, loin du visage', 'J’appartiens au bas du dos'], colors: ['#491f07', '#ff8b07', '#65f088'] },
-    { id: 'Fakir+Mobilier', n: 5, title: 'Booster', sub: '5 cartes · illimité', code: 'K2', categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'], secretCode: 'ALCOVE', secretCard: 'mythique-11', secrets: ['Je suis une niche dans un mur', 'Un petit espace en retrait', 'Six lettres, avec un accent circonflexe'], colors: ['#4f46e5', '#c026d3', '#f59e0b'] }
+    {
+        id: 'Fakir',
+        n: 4, title: 'Booster classique',
+        sub: '4 cartes · illimité',
+        categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus'],
+        secretCode: 'HDL', secretCard: 'mythique-5',
+        secrets: ["Temps de s'attacher", "Groupe de personnes", "Commence par H"],
+        colors: ['#0f766e', '#0ea5e9', '#6366f1']
+    },
+    {
+        id: 'Accessoire',
+        n: 1,
+        title: 'Accessoire',
+        sub: '1 cartes',
+        categories: ['Accessoires'],
+        secretCode: 'PLUME', secretCard: 'mythique-6',
+        secrets: ['Je tombe des ailes d’un oiseau', 'Douce, fine, parfois colorée', 'On m’utilise pour chatouiller'],
+        colors: ['#0f172a', '#4338ca', '#c084fc']
+    },
+    {
+        id: 'BonusMalus',
+        n: 1, title: 'Bonus Malus',
+        sub: '1 cartes', categories: ['Bonus Malus'],
+        secretCode: 'JOKER', secretCard: 'mythique-7',
+        secrets: ['Je peux changer la donne', 'Au jeu, je remplace une carte', 'Mon habit est souvent multicolore'],
+        colors: ['#b91c1c', '#f97316', '#fde047']
+    },
+    {
+        id: 'Coups',
+        n: 1,
+        title: 'Coups',
+        sub: '1 cartes',
+        categories: ['Coups'],
+        secretCode: 'IMPACT', secretCard: 'mythique-8',
+        secrets: ['Je laisse une marque', 'Une collision peut me produire', ''],
+        colors: ['#14532d', '#16a34a', '#bef264']
+    },
+    {
+        id: 'Mobilier',
+        n: 1,
+        title: 'Mobilier',
+        sub: '1 cartes',
+        code: 'K2',
+        categories: ['Mobilier'],
+        secretCode: 'TRONE', secretCard: 'mythique-9',
+        secrets: ['Je suis le siège d’un roi', 'Mes accoudoirs peuvent être dorés', 'Qui s’assied sur moi porte parfois une couronne'],
+        colors: ['#1528', '#1528', '#1528']
+    },
+    {
+        id: 'ZoneDuCorps',
+        n: 1,
+        title: 'Zone Corporelle',
+        sub: '1 cartes',
+        categories: ['Zone du corps'],
+        secretCode: 'FESSES', secretCard: 'mythique-10',
+        secrets: ['On s’assied sur moi', 'Deux joues, loin du visage', 'J’appartiens au bas du dos'],
+        colors: ['#491f07', '#ff8b07', '#65f088']
+    },
+    {
+        id: 'Fakir+Mobilier',
+        n: 5,
+        title: 'Booster',
+        sub: '5 cartes · illimité',
+        code: 'K2',
+        categories: ['Accessoires', 'Coups', 'Zone du corps', 'Bonus Malus', 'Mobilier'],
+        secretCode: 'ALCOVE', secretCard: 'mythique-11',
+        secrets: ['Je suis une niche dans un mur', 'Un petit espace en retrait', 'Six lettres, avec un accent circonflexe'],
+        colors: ['#4f46e5', '#c026d3', '#f59e0b']
+    }
 ];
 
 const $ = s => document.querySelector(s);
